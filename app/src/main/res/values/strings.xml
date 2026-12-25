@@ -1,4 +1,139 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DBServer</string>
+    <string name="app_name" translatable="false">DbServer</string>
+
+    <!-- Tabs / 分頁 -->
+    <string name="nav_server">Server</string>
+    <string name="nav_data">Data</string>
+    <string name="nav_log">Log</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common / 共用 -->
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="create">Create</string>
+    <string name="clear">Clear</string>
+    <string name="back">Back</string>
+    <string name="field_host">Host</string>
+    <string name="field_port">Port</string>
+    <string name="field_user">Username</string>
+    <string name="field_password">Password</string>
+
+    <!-- Server screen / 伺服器頁 -->
+    <string name="status_running">Running</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="stopped_hint">Start the server so other devices can connect.</string>
+    <string name="connection_info">Connection details</string>
+    <string name="copy_address">Copy address</string>
+    <string name="no_network_hint">No network connection found. Connect to Wi-Fi or turn on the hotspot.</string>
+    <string name="same_wifi_hint">Your computer and phone must be on the same Wi-Fi (or connect the computer to the phone’s hotspot).</string>
+    <string name="ip_placeholder">PHONE_IP</string>
+    <string name="label_cli">Command line</string>
+    <string name="label_url">Connection URL (Node.js, Prisma, DBeaver…)</string>
+    <string name="label_conn_string">Connection string (Compass, Node.js, Python…)</string>
+    <string name="ssl_hint">SSL is not supported. If your client requires encryption by default, set ssl-mode=DISABLED or useSSL=false.</string>
+    <string name="battery_hint">Stopped in the background? Set DbServer to “Unrestricted” in battery optimization settings</string>
+    <string name="storage_hint">Data is stored inside the app. Uninstalling the app deletes it, so back up anything important (for example with mysqldump or mongodump).</string>
+    <string name="password_not_set">(not set, anyone can connect)</string>
+    <string name="iface_hotspot">Hotspot</string>
+    <string name="iface_ethernet">Ethernet</string>
+    <string name="iface_mobile">Mobile data</string>
+
+    <!-- Errors / 錯誤 -->
+    <string name="err_none_enabled">Both MySQL and MongoDB are turned off. Turn on at least one in Settings.</string>
+    <string name="err_port_in_use">%1$s: port %2$s is already in use. Choose another port.</string>
+    <string name="err_start_failed">%1$s: %2$s</string>
+
+    <!-- Settings / 設定頁 -->
+    <string name="language">Language</string>
+    <string name="language_system">System default</string>
+    <string name="section_security">Security</string>
+    <string name="unsaved_changes">Unsaved changes</string>
+    <string name="port_range">Use 1024 to 65535</string>
+    <string name="password_empty_hint">Empty = no password needed (not recommended)</string>
+    <string name="error_same_port">The two servers cannot use the same port</string>
+    <string name="lan_only">Local network only</string>
+    <string name="lan_only_sub">Reject connections from outside private addresses such as 192.168.x.x and 10.x.x.x</string>
+    <string name="log_writes">Log every write</string>
+    <string name="log_writes_sub">Show writes such as INSERT and UPDATE in the Log tab (for debugging)</string>
+    <string name="no_encryption_hint">Connections are not encrypted (no SSL/TLS), so people on the same network could see the traffic. Use it only on networks you trust, with a password you don’t use anywhere else.</string>
+    <string name="about_button">About and open-source licenses</string>
+
+    <!-- Data screen / 資料頁 -->
+    <string name="new_database">New database</string>
+    <string name="loading">Loading…</string>
+    <string name="empty_mysql">No databases yet. Create one with CREATE DATABASE or the button above.</string>
+    <string name="empty_mongo">No databases yet. One is created automatically on the first write.</string>
+    <string name="drop_this_database">Delete this database</string>
+    <string name="preview_hint">Tap a table or collection to preview the first 50 rows. To edit data, connect with a database tool on your computer.</string>
+    <string name="drop_title">Delete %1$s?</string>
+    <string name="drop_message">The %1$s database “%2$s” and all data in it will be deleted. This cannot be undone.</string>
+    <string name="create_title">New %1$s database</string>
+    <string name="field_name">Name</string>
+    <string name="name_rule">Letters, digits, _ or -</string>
+    <string name="create_failed">Could not create the database</string>
+    <string name="read_failed">Could not read the data</string>
+    <string name="db_not_found">Database not found</string>
+    <string name="preview_first_rows">First 50 rows</string>
+    <string name="preview_no_rows">(no data)</string>
+    <string name="preview_no_docs">(no documents)</string>
+
+    <!-- Log / 紀錄頁 -->
+    <string name="log_empty">Nothing logged yet. Connections, failed logins and errors show up here.</string>
+    <string name="log_client">Client</string>
+    <string name="log_server_started">Server started on port %1$s</string>
+    <string name="log_denied_not_lan">Rejected a connection from outside the local network</string>
+    <string name="log_connected">%1$s connected</string>
+    <string name="log_connected_detail">%1$s connected (%2$s)</string>
+    <string name="log_disconnected">%1$s disconnected</string>
+    <string name="log_connection_error">Connection error: %1$s</string>
+    <string name="log_auth_failed">Login failed (user %1$s)</string>
+    <string name="log_command_failed">%1$s failed: %2$s</string>
+    <string name="log_db_created">Created database %1$s</string>
+    <string name="log_db_dropped">Deleted database %1$s</string>
+    <string name="log_collection_dropped">Deleted collection %1$s</string>
+
+    <!-- Notification / 通知 -->
+    <string name="notif_channel">Server running</string>
+    <string name="notif_channel_desc">Shown while DbServer runs in the background</string>
+    <string name="notif_title">DbServer is running</string>
+    <string name="notif_no_network">No network connection</string>
+
+    <!-- About / 關於頁 -->
+    <string name="about_desc">Turns your phone into a database server on your local network. Computers and other devices can connect with ordinary MySQL or MongoDB clients.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_license">DbServer is open-source software released under the MIT License.</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="about_how">How it works and limitations</string>
+    <string name="about_how_body">• Data is stored in the phone’s built-in SQLite.\n• The MySQL and MongoDB wire protocols are implemented from scratch; no MySQL or MongoDB code is included.\n• Common SQL syntax and MongoDB queries, updates and aggregations are supported. Stored procedures, triggers, full-text search, geospatial queries, replication and sharding are not.\n• MySQL transactions behave like SERIALIZABLE; only one connection can write at a time.\n• Connections are not encrypted. Use it only on networks you trust.</string>
+    <string name="about_trademark">Trademarks</string>
+    <string name="about_trademark_body">MySQL is a trademark of Oracle and/or its affiliates. MongoDB is a trademark of MongoDB, Inc. DbServer is not affiliated with, endorsed by or sponsored by Oracle or MongoDB, Inc.; the names are used only to describe the compatible wire protocols.</string>
+    <string name="about_components">Open-source components</string>
+    <string name="about_apache_full">Full text of the Apache License 2.0</string>
+
+    <!-- Counts / 數量 -->
+    <plurals name="connections">
+        <item quantity="one">%d connection</item>
+        <item quantity="other">%d connections</item>
+    </plurals>
+    <plurals name="tables">
+        <item quantity="one">%d table</item>
+        <item quantity="other">%d tables</item>
+    </plurals>
+    <plurals name="collections">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
+    <plurals name="rows">
+        <item quantity="one">%d row</item>
+        <item quantity="other">%d rows</item>
+    </plurals>
 </resources>

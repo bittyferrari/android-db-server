@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "DBServer"
+rootProject.name = "DbServer"
 include(":app")

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Tabs / 分頁 -->
+    <string name="nav_server">服务器</string>
+    <string name="nav_data">数据</string>
+    <string name="nav_log">日志</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- Common / 共用 -->
+    <string name="copy">复制</string>
+    <string name="copied">已复制</string>
+    <string name="show">显示</string>
+    <string name="hide">隐藏</string>
+    <string name="start">启动</string>
+    <string name="stop">停止</string>
+    <string name="save">保存</string>
+    <string name="saved">已保存</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="create">创建</string>
+    <string name="clear">清除</string>
+    <string name="back">返回</string>
+    <string name="field_host">主机</string>
+    <string name="field_port">端口</string>
+    <string name="field_user">用户名</string>
+    <string name="field_password">密码</string>
+
+    <!-- Server screen / 伺服器頁 -->
+    <string name="status_running">运行中</string>
+    <string name="status_stopped">已停止</string>
+    <string name="stopped_hint">启动后，其他设备就能连接进来。</string>
+    <string name="connection_info">连接信息</string>
+    <string name="copy_address">复制地址</string>
+    <string name="no_network_hint">找不到网络连接。请连接 Wi-Fi 或开启热点。</string>
+    <string name="same_wifi_hint">电脑和手机要连接同一个 Wi-Fi（或电脑连接手机的热点）。</string>
+    <string name="ip_placeholder">手机IP</string>
+    <string name="label_cli">命令行</string>
+    <string name="label_url">连接网址（Node.js、Prisma、DBeaver…）</string>
+    <string name="label_conn_string">连接字符串（Compass、Node.js、Python…）</string>
+    <string name="ssl_hint">不支持 SSL：如果客户端默认要求加密，请设置 ssl-mode=DISABLED 或 useSSL=false。</string>
+    <string name="battery_hint">后台经常被系统关闭？请到电池优化设置中把 DbServer 设为“不限制”</string>
+    <string name="storage_hint">数据保存在应用内部空间。卸载应用会一并删除，重要数据请记得备份（例如使用 mysqldump 或 mongodump）。</string>
+    <string name="password_not_set">（未设置，任何人都能连接）</string>
+    <string name="iface_hotspot">热点</string>
+    <string name="iface_ethernet">有线网络</string>
+    <string name="iface_mobile">移动网络</string>
+
+    <!-- Errors / 錯誤 -->
+    <string name="err_none_enabled">MySQL 和 MongoDB 都已关闭，请在设置中至少开启一个</string>
+    <string name="err_port_in_use">%1$s：端口 %2$s 已被占用，请换一个端口</string>
+    <string name="err_start_failed">%1$s：%2$s</string>
+
+    <!-- Settings / 設定頁 -->
+    <string name="language">语言 / Language</string>
+    <string name="language_system">跟随系统</string>
+    <string name="section_security">安全</string>
+    <string name="unsaved_changes">有未保存的更改</string>
+    <string name="port_range">请使用 1024 到 65535</string>
+    <string name="password_empty_hint">留空 = 不需要密码（不建议）</string>
+    <string name="error_same_port">两个服务器不能使用同一个端口</string>
+    <string name="lan_only">仅允许局域网连接</string>
+    <string name="lan_only_sub">拒绝不是 192.168.x.x、10.x.x.x 等私有地址的连接</string>
+    <string name="log_writes">记录每一次写入</string>
+    <string name="log_writes_sub">把 INSERT / UPDATE 等写入记录到“日志”页（调试用）</string>
+    <string name="no_encryption_hint">连接没有加密（不支持 SSL/TLS），同一网络中的人理论上可以看到传输内容。请只在信任的网络中使用，并设置此处专用的密码。</string>
+    <string name="about_button">关于与开源许可</string>
+
+    <!-- Data screen / 資料頁 -->
+    <string name="new_database">新建数据库</string>
+    <string name="loading">读取中…</string>
+    <string name="empty_mysql">还没有数据库。请用 CREATE DATABASE 或上面的按钮创建。</string>
+    <string name="empty_mongo">还没有数据库。第一次写入数据时会自动创建。</string>
+    <string name="drop_this_database">删除这个数据库</string>
+    <string name="preview_hint">点按数据表 / 集合可以预览前 50 条。要编辑数据，请用电脑上的数据库工具连接。</string>
+    <string name="drop_title">删除 %1$s？</string>
+    <string name="drop_message">%1$s 数据库“%2$s”及其中所有数据都会被删除，且无法恢复。</string>
+    <string name="create_title">新建 %1$s 数据库</string>
+    <string name="field_name">名称</string>
+    <string name="name_rule">英文字母、数字、_ 或 -</string>
+    <string name="create_failed">创建失败</string>
+    <string name="read_failed">读取失败</string>
+    <string name="db_not_found">找不到数据库</string>
+    <string name="preview_first_rows">前 50 条</string>
+    <string name="preview_no_rows">（没有数据）</string>
+    <string name="preview_no_docs">（没有文档）</string>
+
+    <!-- Log / 紀錄頁 -->
+    <string name="log_empty">还没有日志。有人连接、登录失败或发生错误时会显示在这里。</string>
+    <string name="log_client">客户端</string>
+    <string name="log_server_started">服务器已启动，端口 %1$s</string>
+    <string name="log_denied_not_lan">已拒绝非局域网连接</string>
+    <string name="log_connected">%1$s 已连接</string>
+    <string name="log_connected_detail">%1$s 已连接（%2$s）</string>
+    <string name="log_disconnected">%1$s 已断开</string>
+    <string name="log_connection_error">连接错误：%1$s</string>
+    <string name="log_auth_failed">登录失败（用户名 %1$s）</string>
+    <string name="log_command_failed">%1$s 失败：%2$s</string>
+    <string name="log_db_created">创建数据库 %1$s</string>
+    <string name="log_db_dropped">删除数据库 %1$s</string>
+    <string name="log_collection_dropped">删除集合 %1$s</string>
+
+    <!-- Notification / 通知 -->
+    <string name="notif_channel">服务器运行中</string>
+    <string name="notif_channel_desc">DbServer 在后台运行时显示</string>
+    <string name="notif_title">DbServer 运行中</string>
+    <string name="notif_no_network">没有网络连接</string>
+
+    <!-- About / 關於頁 -->
+    <string name="about_desc">把手机变成局域网中的数据库服务器。电脑和其他设备可以用普通的 MySQL 或 MongoDB 客户端连接。</string>
+    <string name="about_source">源代码</string>
+    <string name="about_license">DbServer 是开源软件，以 MIT 许可证发布。</string>
+    <string name="open_in_browser">在浏览器中打开</string>
+    <string name="about_how">工作方式与限制</string>
+    <string name="about_how_body">• 数据保存在手机内置的 SQLite 中。\n• 自行实现了 MySQL 与 MongoDB 的连接协议，不包含 MySQL 或 MongoDB 的任何代码。\n• 支持常用的 SQL 语法以及 MongoDB 查询、更新、聚合；不支持存储过程、触发器、全文检索、地理查询、复制、分片等。\n• MySQL 的事务级别相当于 SERIALIZABLE；同一时间只有一个连接能写入。\n• 连接没有加密，请只在信任的网络中使用。</string>
+    <string name="about_trademark">商标</string>
+    <string name="about_trademark_body">MySQL 是 Oracle 及其关联公司的商标；MongoDB 是 MongoDB, Inc. 的商标。DbServer 与 Oracle、MongoDB, Inc. 没有任何关系，也未获得它们的认可或赞助；文中提到这些名称只是为了说明兼容的连接协议。</string>
+    <string name="about_components">使用的开源组件</string>
+    <string name="about_apache_full">Apache License 2.0 全文</string>
+
+    <!-- Counts / 數量 -->
+    <plurals name="connections">
+        <item quantity="other">%d 个连接</item>
+    </plurals>
+    <plurals name="tables">
+        <item quantity="other">%d 个数据表</item>
+    </plurals>
+    <plurals name="collections">
+        <item quantity="other">%d 个集合</item>
+    </plurals>
+    <plurals name="rows">
+        <item quantity="other">%d 条</item>
+    </plurals>
+</resources>

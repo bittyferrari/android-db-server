@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ 主題圖示（單色） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31.56,35.13 a22.44,8.36 0 1 0 44.88,0 a22.44,8.36 0 1 0 -44.88,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M31.56,41.15 a22.44,8.36 0 0 0 44.88,0 v31.82 a22.44,8.36 0 0 1 -44.88,0 Z M38.85,55.53 A23.56,23.56 0 0 1 69.15,55.53 A2.55,2.55 0 0 1 65.87,59.44 A18.46,18.46 0 0 0 42.13,59.44 A2.55,2.55 0 0 1 38.85,55.53 Z M44.76,62.57 A14.38,14.38 0 0 1 63.24,62.57 A2.55,2.55 0 0 1 59.97,66.47 A9.28,9.28 0 0 0 48.03,66.47 A2.55,2.55 0 0 1 44.76,62.57 Z M50.43,71.34 a3.57,3.57 0 1 0 7.14,0 a3.57,3.57 0 1 0 -7.14,0 Z" />
+</vector>

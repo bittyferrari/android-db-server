@@ -1,4 +1,6 @@
-# DBServer
+<img src="docs/icon.png" width="96" alt="DbServer icon">
+
+# DbServer
 
 把 Android 手機變成區網裡的資料庫伺服器。電腦或其他裝置可以用一般的 **MySQL** 或 **MongoDB** 客戶端直接連線，例如 `mysql`、DBeaver、mongosh、Compass、Node.js、Python、Java 都可以。
 
@@ -21,8 +23,9 @@
   - 索引：`createIndexes` / `listIndexes` / `dropIndexes`，**會強制檢查唯一索引**（`unique`、`sparse`、`partialFilterExpression`）
 - **前景服務**：App 切到背景、螢幕關掉也會繼續跑，通知列可以直接停止
 - **安全**：第一次開啟時會產生隨機密碼；預設只接受區網（私有 IP）來的連線
-- **資料頁**：瀏覽資料庫、資料表 / 集合和筆數，可以預覽前 50 筆，也可以新增或刪除資料庫
+- **資料頁**：瀏覽資料庫、資料表 / 集合和筆數，可以用表格預覽前 50 筆，也可以新增或刪除資料庫
 - **紀錄頁**：顯示連線、登入失敗、錯誤等事件（也可以開啟「記錄每一次寫入」）
+- **多國語言**：English、繁體中文、简体中文、日本語、한국어、Español、Français、Deutsch、Português (Brasil)。預設跟隨系統，也可以在「設定」頁切換；系統語言不在清單裡時顯示英文
 
 ## 使用方式
 
@@ -51,6 +54,7 @@ const client = new MongoClient('mongodb://admin:…@192.168.1.23:27017/');
 
 - **不支援 SSL/TLS**。如果客戶端預設要求加密，請設定 `ssl-mode=DISABLED`（mysql CLI）或 `useSSL=false`（JDBC）。
 - MySQL：預存程序、觸發程序、事件、`LOAD DATA`、全文檢索、多表 `UPDATE/DELETE` 都不支援。`ALTER TABLE ... MODIFY` 只會被接受，不會真的改型別（SQLite 的欄位型別本來就是動態的）。
+- MySQL：可以用 `db`.`table` 指定資料庫，但一條語句只能用到一個資料庫，不支援跨資料庫的 JOIN。
 - MySQL 交易相當於 SERIALIZABLE：同一時間只有一個連線能寫入，其他連線會等待，最多等 2.5 秒。
 - MongoDB：查詢會掃描整個集合，一般的索引只存定義，不會加速查詢；唯一索引則會實際檢查。`$text`、`$where`、地理查詢、change streams、多文件交易、複寫和分片都不支援。
 - 這個 App 的定位是開發、測試、教學、小型區網應用，不適合拿來跑正式環境的大量資料。
@@ -63,8 +67,15 @@ const client = new MongoClient('mongodb://admin:…@192.168.1.23:27017/');
 - Compose BOM 2024.12.01、Material 3
 - minSdk 26、targetSdk 35
 - 沒有任何第三方執行期依賴，只用 AndroidX 和 Compose
+- 介面圖示是 [Material Symbols](https://fonts.google.com/icons)（Apache License 2.0），放在 `res/drawable/ic_*.xml`
 
 單元測試（在電腦上跑，使用 sqlite-jdbc）：`app/src/test/.../TranslatorTest.kt`
+
+## 新增或修改翻譯
+
+- 文字都在 `app/src/main/res/values*/strings.xml`，`values/` 是英文（預設）
+- 新增語言要改三個地方：`res/values-xx/`、`res/xml/locales_config.xml`、`AppLocale.kt` 的 `languages`
+- 連線紀錄在 `core/` 只記事件種類（`LogText`），由 `ui/LogScreen.kt` 轉成目前語言的文字
 
 ## 程式結構
 
@@ -78,6 +89,7 @@ app/src/main/java/com/bittyferrari/dbserver/
 │   │   ├── Auth.kt            caching_sha2 / native 密碼驗證
 │   │   ├── SqlLexer.kt        MySQL 語法 tokenizer
 │   │   ├── MySqlTranslator.kt MySQL → SQLite 語法翻譯
+│   │   ├── DbRefs.kt         找出語句用到哪個資料庫（`db`.`table`）
 │   │   ├── SqlExecutor.kt     執行、SHOW / DESCRIBE、變數、錯誤碼對應
 │   │   ├── InfoSchema.kt      模擬 information_schema
 │   │   └── MySqlCatalog.kt    資料庫 = SQLite 檔
@@ -91,10 +103,11 @@ app/src/main/java/com/bittyferrari/dbserver/
 │       ├── MongoStore.kt      集合 = SQLite 表格，唯一索引
 │       └── Scram.kt           SCRAM-SHA-1 / 256
 ├── AndroidSqlite.kt           Android 的 SQLite 實作
+├── AppLocale.kt               顯示語言（切換、套用）
 ├── ServerManager.kt           設定、狀態、紀錄（StateFlow）
 ├── DbServerService.kt         前景服務 + WakeLock / WifiLock
 ├── MainActivity.kt            底部四個分頁
-└── ui/                        Compose 畫面（伺服器、資料、紀錄、設定、關於）
+└── ui/                        Compose 畫面（伺服器、資料、紀錄、設定、關於），配色在 Theme.kt，共用元件在 Common.kt
 ```
 
 ## 授權

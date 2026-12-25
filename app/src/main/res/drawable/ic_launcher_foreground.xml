@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 資料庫圓柱 + 訊號弧線 -->
+<!-- 資料庫圓柱，中間鏤空 Wi-Fi 符號 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M34,38 a20,7 0 1,0 40,0 a20,7 0 1,0 -40,0 Z" />
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="4"
-        android:pathData="M34,38 L34,70 a20,7 0 0,0 40,0 L74,38" />
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="4"
-        android:pathData="M34,54 a20,7 0 0,0 40,0" />
-    <path android:fillColor="#00000000" android:strokeColor="#7FD1AE" android:strokeWidth="4" android:strokeLineCap="round"
-        android:pathData="M80,30 a10,10 0 0,1 0,14" />
-    <path android:fillColor="#00000000" android:strokeColor="#7FD1AE" android:strokeWidth="4" android:strokeLineCap="round"
-        android:pathData="M86,25 a17,17 0 0,1 0,24" />
+    <path
+        android:fillColor="#FFB938"
+        android:pathData="M31.56,35.13 a22.44,8.36 0 1 0 44.88,0 a22.44,8.36 0 1 0 -44.88,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M31.56,41.15 a22.44,8.36 0 0 0 44.88,0 v31.82 a22.44,8.36 0 0 1 -44.88,0 Z M38.85,55.53 A23.56,23.56 0 0 1 69.15,55.53 A2.55,2.55 0 0 1 65.87,59.44 A18.46,18.46 0 0 0 42.13,59.44 A2.55,2.55 0 0 1 38.85,55.53 Z M44.76,62.57 A14.38,14.38 0 0 1 63.24,62.57 A2.55,2.55 0 0 1 59.97,66.47 A9.28,9.28 0 0 0 48.03,66.47 A2.55,2.55 0 0 1 44.76,62.57 Z M50.43,71.34 a3.57,3.57 0 1 0 7.14,0 a3.57,3.57 0 1 0 -7.14,0 Z" />
 </vector>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Tabs / 分頁 -->
+    <string name="nav_server">サーバー</string>
+    <string name="nav_data">データ</string>
+    <string name="nav_log">ログ</string>
+    <string name="nav_settings">設定</string>
+
+    <!-- Common / 共用 -->
+    <string name="copy">コピー</string>
+    <string name="copied">コピーしました</string>
+    <string name="show">表示</string>
+    <string name="hide">非表示</string>
+    <string name="start">起動</string>
+    <string name="stop">停止</string>
+    <string name="save">保存</string>
+    <string name="saved">保存しました</string>
+    <string name="cancel">キャンセル</string>
+    <string name="delete">削除</string>
+    <string name="create">作成</string>
+    <string name="clear">消去</string>
+    <string name="back">戻る</string>
+    <string name="field_host">ホスト</string>
+    <string name="field_port">ポート</string>
+    <string name="field_user">ユーザー名</string>
+    <string name="field_password">パスワード</string>
+
+    <!-- Server screen / 伺服器頁 -->
+    <string name="status_running">実行中</string>
+    <string name="status_stopped">停止中</string>
+    <string name="stopped_hint">起動すると、ほかの端末から接続できます。</string>
+    <string name="connection_info">接続情報</string>
+    <string name="copy_address">アドレスをコピー</string>
+    <string name="no_network_hint">ネットワーク接続が見つかりません。Wi-Fi に接続するか、テザリングをオンにしてください。</string>
+    <string name="same_wifi_hint">パソコンとスマートフォンを同じ Wi-Fi に接続してください（またはパソコンをスマートフォンのテザリングに接続）。</string>
+    <string name="ip_placeholder">スマホのIP</string>
+    <string name="label_cli">コマンドライン</string>
+    <string name="label_url">接続 URL（Node.js、Prisma、DBeaver など）</string>
+    <string name="label_conn_string">接続文字列（Compass、Node.js、Python など）</string>
+    <string name="ssl_hint">SSL には対応していません。クライアントが既定で暗号化を要求する場合は、ssl-mode=DISABLED または useSSL=false を設定してください。</string>
+    <string name="battery_hint">バックグラウンドで停止される場合は、電池の最適化設定で DbServer を「制限なし」にしてください</string>
+    <string name="storage_hint">データはアプリ内に保存されます。アプリをアンインストールするとデータも削除されるため、大切なデータはバックアップしてください（mysqldump や mongodump など）。</string>
+    <string name="password_not_set">（未設定：誰でも接続できます）</string>
+    <string name="iface_hotspot">テザリング</string>
+    <string name="iface_ethernet">有線 LAN</string>
+    <string name="iface_mobile">モバイル通信</string>
+
+    <!-- Errors / 錯誤 -->
+    <string name="err_none_enabled">MySQL と MongoDB の両方がオフです。設定で少なくとも一方をオンにしてください。</string>
+    <string name="err_port_in_use">%1$s：ポート %2$s は使用中です。別のポートを指定してください。</string>
+    <string name="err_start_failed">%1$s：%2$s</string>
+
+    <!-- Settings / 設定頁 -->
+    <string name="language">言語 / Language</string>
+    <string name="language_system">システムの設定に従う</string>
+    <string name="section_security">セキュリティ</string>
+    <string name="unsaved_changes">未保存の変更</string>
+    <string name="port_range">1024～65535 を指定してください</string>
+    <string name="password_empty_hint">空欄 = パスワード不要（非推奨）</string>
+    <string name="error_same_port">2 つのサーバーで同じポートは使えません</string>
+    <string name="lan_only">LAN からの接続のみ許可</string>
+    <string name="lan_only_sub">192.168.x.x や 10.x.x.x などのプライベートアドレス以外からの接続を拒否します</string>
+    <string name="log_writes">すべての書き込みを記録</string>
+    <string name="log_writes_sub">INSERT や UPDATE などの書き込みを「ログ」タブに記録します（デバッグ用）</string>
+    <string name="no_encryption_hint">接続は暗号化されません（SSL/TLS 非対応）。同じネットワークにいる人に通信内容を見られる可能性があります。信頼できるネットワークでのみ使用し、ここ専用のパスワードを設定してください。</string>
+    <string name="about_button">このアプリについて・オープンソースライセンス</string>
+
+    <!-- Data screen / 資料頁 -->
+    <string name="new_database">データベースを追加</string>
+    <string name="loading">読み込み中…</string>
+    <string name="empty_mysql">データベースはまだありません。CREATE DATABASE または上のボタンで作成できます。</string>
+    <string name="empty_mongo">データベースはまだありません。最初の書き込み時に自動で作成されます。</string>
+    <string name="drop_this_database">このデータベースを削除</string>
+    <string name="preview_hint">テーブルやコレクションをタップすると先頭 50 件を表示します。編集するには、パソコンのデータベースツールから接続してください。</string>
+    <string name="drop_title">%1$s を削除しますか？</string>
+    <string name="drop_message">%1$s データベース「%2$s」とその中のすべてのデータが削除されます。この操作は元に戻せません。</string>
+    <string name="create_title">%1$s データベースを追加</string>
+    <string name="field_name">名前</string>
+    <string name="name_rule">英数字、_ または -</string>
+    <string name="create_failed">作成できませんでした</string>
+    <string name="read_failed">読み込めませんでした</string>
+    <string name="db_not_found">データベースが見つかりません</string>
+    <string name="preview_first_rows">先頭 50 件</string>
+    <string name="preview_no_rows">（データなし）</string>
+    <string name="preview_no_docs">（ドキュメントなし）</string>
+
+    <!-- Log / 紀錄頁 -->
+    <string name="log_empty">ログはまだありません。接続、ログイン失敗、エラーがここに表示されます。</string>
+    <string name="log_client">クライアント</string>
+    <string name="log_server_started">サーバーを起動しました（ポート %1$s）</string>
+    <string name="log_denied_not_lan">LAN 外からの接続を拒否しました</string>
+    <string name="log_connected">%1$s が接続しました</string>
+    <string name="log_connected_detail">%1$s が接続しました（%2$s）</string>
+    <string name="log_disconnected">%1$s が切断しました</string>
+    <string name="log_connection_error">接続エラー：%1$s</string>
+    <string name="log_auth_failed">ログイン失敗（ユーザー名 %1$s）</string>
+    <string name="log_command_failed">%1$s に失敗しました：%2$s</string>
+    <string name="log_db_created">データベース %1$s を作成しました</string>
+    <string name="log_db_dropped">データベース %1$s を削除しました</string>
+    <string name="log_collection_dropped">コレクション %1$s を削除しました</string>
+
+    <!-- Notification / 通知 -->
+    <string name="notif_channel">サーバー実行中</string>
+    <string name="notif_channel_desc">DbServer がバックグラウンドで動作している間に表示されます</string>
+    <string name="notif_title">DbServer 実行中</string>
+    <string name="notif_no_network">ネットワーク接続なし</string>
+
+    <!-- About / 關於頁 -->
+    <string name="about_desc">スマートフォンを LAN 内のデータベースサーバーにします。パソコンやほかの端末から、一般的な MySQL / MongoDB クライアントで接続できます。</string>
+    <string name="about_source">ソースコード</string>
+    <string name="about_license">DbServer は MIT ライセンスで公開されているオープンソースソフトウェアです。</string>
+    <string name="open_in_browser">ブラウザで開く</string>
+    <string name="about_how">仕組みと制限</string>
+    <string name="about_how_body">• データは端末内蔵の SQLite に保存されます。\n• MySQL と MongoDB の通信プロトコルは独自に実装しており、MySQL や MongoDB のコードは一切含みません。\n• 一般的な SQL 構文と、MongoDB の検索・更新・集計に対応しています。ストアドプロシージャ、トリガー、全文検索、地理空間検索、レプリケーション、シャーディングなどには対応していません。\n• MySQL のトランザクションは SERIALIZABLE 相当で、同時に書き込めるのは 1 接続だけです。\n• 接続は暗号化されません。信頼できるネットワークでのみ使用してください。</string>
+    <string name="about_trademark">商標</string>
+    <string name="about_trademark_body">MySQL は Oracle およびその関連会社の商標です。MongoDB は MongoDB, Inc. の商標です。DbServer は Oracle および MongoDB, Inc. とは関係がなく、承認や後援も受けていません。これらの名称は、互換性のある通信プロトコルを説明するためにのみ使用しています。</string>
+    <string name="about_components">使用しているオープンソース</string>
+    <string name="about_apache_full">Apache License 2.0 全文</string>
+
+    <!-- Counts / 數量 -->
+    <plurals name="connections">
+        <item quantity="other">%d 件の接続</item>
+    </plurals>
+    <plurals name="tables">
+        <item quantity="other">テーブル %d 個</item>
+    </plurals>
+    <plurals name="collections">
+        <item quantity="other">コレクション %d 個</item>
+    </plurals>
+    <plurals name="rows">
+        <item quantity="other">%d 件</item>
+    </plurals>
+</resources>

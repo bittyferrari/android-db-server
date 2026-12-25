@@ -1,25 +1,35 @@
 package com.bittyferrari.dbserver.ui
 
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,11 +40,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bittyferrari.dbserver.R
 import com.bittyferrari.dbserver.ServerManager
 import com.bittyferrari.dbserver.core.mysql.Schema
 import com.bittyferrari.dbserver.core.mysql.SqlLexer
@@ -43,9 +60,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private class Item(val name: String, val count: Long)
+private class Item(val name: String, val count: Long, val isView: Boolean = false)
 private class DbInfo(val kind: String, val name: String, val size: Long, val items: List<Item>)
-private class Preview(val title: String, val text: String)
+/** 資料預覽：MySQL 是表格（columns + rows），MongoDB 或錯誤訊息是文字 */
+private class Preview(val title: String, val text: String = "", val columns: List<String> = emptyList(), val rows: List<List<String>> = emptyList())
 
 @Composable
 fun DataScreen(modifier: Modifier = Modifier) {
@@ -66,69 +84,50 @@ fun DataScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    Column(
-        modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("資料", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+    fun openPreview(kind: String, db: String, item: Item) {
+        scope.launch {
+            preview = withContext(Dispatchers.IO) {
+                runCatching { loadPreview(ctx, kind, db, item.name) }.getOrElse { e -> Preview(item.name, e.message ?: ctx.getString(R.string.read_failed)) }
+            }
+        }
+    }
 
+    ScreenColumn(stringResource(R.string.nav_data), modifier) {
         for ((kind, list) in listOf("MySQL" to mysql, "MongoDB" to mongo)) {
-            Card {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(kind, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { creating = kind }) { Text("新增資料庫") }
+            Panel(spacing = 4.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PanelTitle(kind, Modifier.weight(1f))
+                    TextButton(onClick = { creating = kind }) {
+                        AppIcon(R.drawable.ic_add, size = 20.dp)
+                        Text(stringResource(R.string.new_database), modifier = Modifier.padding(start = 6.dp))
                     }
-                    when {
-                        list == null -> Text("讀取中…")
-                        list.isEmpty() -> Text(
-                            if (kind == "MySQL") "還沒有資料庫。用 CREATE DATABASE 或上面的按鈕建立。" else "還沒有資料庫。第一次寫入資料時會自動建立。",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                }
+                when {
+                    list == null -> Text(stringResource(R.string.loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    list.isEmpty() -> Text(
+                        stringResource(if (kind == "MySQL") R.string.empty_mysql else R.string.empty_mongo),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    else -> for (d in list) {
+                        val key = "$kind/${d.name}"
+                        DatabaseRow(
+                            d, open = key in expanded,
+                            onToggle = { expanded = if (key in expanded) expanded - key else expanded + key },
+                            onItem = { openPreview(kind, d.name, it) },
+                            onDrop = { confirmDrop = d },
                         )
-                        else -> for (d in list) {
-                            val key = "$kind/${d.name}"
-                            val open = key in expanded
-                            HorizontalDivider()
-                            Row(
-                                Modifier.fillMaxWidth().clickable { expanded = if (open) expanded - key else expanded + key }.padding(vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(d.name, fontWeight = FontWeight.Medium)
-                                    Text("${d.items.size} 個${if (kind == "MySQL") "資料表" else "集合"} · ${formatBytes(d.size)}",
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Text(if (open) "▲" else "▼", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (open) {
-                                for (item in d.items) {
-                                    Row(
-                                        Modifier.fillMaxWidth().clickable {
-                                            scope.launch {
-                                                preview = withContext(Dispatchers.IO) { runCatching { loadPreview(kind, d.name, item.name) }.getOrElse { e -> Preview(item.name, e.message ?: "讀取失敗") } }
-                                            }
-                                        }.padding(start = 16.dp, top = 6.dp, bottom = 6.dp),
-                                    ) {
-                                        Text(item.name, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
-                                        Text(if (item.count < 0) "" else "${item.count} 筆", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-                                TextButton(onClick = { confirmDrop = d }) { Text("刪除這個資料庫", color = MaterialTheme.colorScheme.error) }
-                            }
-                        }
                     }
                 }
             }
         }
-        Text("點資料表 / 集合可以預覽前 50 筆。要編輯資料，請用電腦上的資料庫工具連線。",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        HintRow(R.drawable.ic_info, stringResource(R.string.preview_hint))
     }
 
     confirmDrop?.let { d ->
         AlertDialog(
             onDismissRequest = { confirmDrop = null },
-            title = { Text("刪除 ${d.name}？") },
-            text = { Text("${d.kind} 資料庫「${d.name}」和裡面所有資料都會刪除，而且無法復原。") },
+            title = { Text(stringResource(R.string.drop_title, d.name)) },
+            text = { Text(stringResource(R.string.drop_message, d.kind, d.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch(Dispatchers.IO) {
@@ -136,9 +135,9 @@ fun DataScreen(modifier: Modifier = Modifier) {
                         ServerManager.dataChanged()
                     }
                     confirmDrop = null
-                }) { Text("刪除", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDrop = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { confirmDrop = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -147,10 +146,10 @@ fun DataScreen(modifier: Modifier = Modifier) {
         val ok = validDbName(name)
         AlertDialog(
             onDismissRequest = { creating = null },
-            title = { Text("新增 $kind 資料庫") },
+            title = { Text(stringResource(R.string.create_title, kind)) },
             text = {
-                OutlinedTextField(value = name, onValueChange = { name = it.trim() }, label = { Text("名稱") }, singleLine = true,
-                    supportingText = { Text("英文字母、數字、_ 或 -") }, isError = name.isNotEmpty() && !ok)
+                OutlinedTextField(value = name, onValueChange = { name = it.trim() }, label = { Text(stringResource(R.string.field_name)) }, singleLine = true,
+                    supportingText = { Text(stringResource(R.string.name_rule)) }, isError = name.isNotEmpty() && !ok)
             },
             confirmButton = {
                 TextButton(enabled = ok, onClick = {
@@ -159,31 +158,112 @@ fun DataScreen(modifier: Modifier = Modifier) {
                             if (kind == "MySQL") {
                                 if (ServerManager.mysqlCatalog.resolve(name) == null) ServerManager.mysqlCatalog.create(name)
                             } else ServerManager.mongoStore.db(name, true)
-                        }.onFailure { e -> withContext(Dispatchers.Main) { toast(ctx, e.message ?: "建立失敗") } }
+                        }.onFailure { e -> withContext(Dispatchers.Main) { toast(ctx, e.message ?: ctx.getString(R.string.create_failed)) } }
                         ServerManager.dataChanged()
                     }
                     creating = null
-                }) { Text("建立") }
+                }) { Text(stringResource(R.string.create)) }
             },
-            dismissButton = { TextButton(onClick = { creating = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { creating = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
-    preview?.let { p ->
-        AlertDialog(
-            onDismissRequest = { preview = null },
-            title = { Text(p.title, fontFamily = FontFamily.Monospace) },
-            text = {
-                SelectionContainer {
-                    Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
-                        Text(p.text, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                    }
+    preview?.let { p -> PreviewSheet(p) { preview = null } }
+}
+
+@Composable
+private fun DatabaseRow(d: DbInfo, open: Boolean, onToggle: () -> Unit, onItem: (Item) -> Unit, onDrop: () -> Unit) {
+    val mysql = d.kind == "MySQL"
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "expand")
+    Column {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onToggle).padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            BadgeIcon(R.drawable.ic_database)
+            Column(Modifier.weight(1f)) {
+                Text(d.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(
+                    pluralStringResource(if (mysql) R.plurals.tables else R.plurals.collections, d.items.size, d.items.size) + " · " + formatBytes(d.size),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            AppIcon(R.drawable.ic_expand, Modifier.rotate(turn), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        AnimatedVisibility(open) {
+            Column(Modifier.padding(start = 50.dp, bottom = 4.dp)) {
+                for (item in d.items) Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onItem(item) }.heightIn(min = 44.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AppIcon(if (!mysql) R.drawable.ic_collection else if (item.isView) R.drawable.ic_view else R.drawable.ic_table, size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(item.name, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+                    Text(
+                        if (item.isView) "view" else pluralStringResource(R.plurals.rows, item.count.toInt(), item.count),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            },
-            confirmButton = { TextButton(onClick = { preview = null }) { Text("關閉") } },
-        )
+                TextButton(onClick = onDrop, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error), contentPadding = PaddingValues(end = 12.dp)) {
+                    AppIcon(R.drawable.ic_delete, size = 18.dp)
+                    Text(stringResource(R.string.drop_this_database), modifier = Modifier.padding(start = 10.dp))
+                }
+            }
+        }
     }
 }
+
+// ───────────────────────── 預覽 ─────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PreviewSheet(p: Preview, onClose: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
+            Text(p.title, fontFamily = FontFamily.Monospace, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.preview_first_rows), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        SelectionContainer {
+            if (p.columns.isNotEmpty()) PreviewTable(p)
+            else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+                Text(p.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp)
+            }
+        }
+    }
+}
+
+/** 欄位名稱固定在上面，內容可以上下左右捲動 */
+@Composable
+private fun PreviewTable(p: Preview) {
+    val widths = remember(p) { p.columns.indices.map { c -> (maxOf(textCells(p.columns[c]), p.rows.maxOfOrNull { textCells(it[c]) } ?: 0).coerceIn(3, 28) * 8 + 24).dp } }
+    val total = widths.fold(0.dp) { a, w -> a + w } + 16.dp
+
+    @Composable
+    fun Cells(values: List<String>, header: Boolean) {
+        Row(Modifier.width(total).background(if (header) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent).padding(horizontal = 8.dp)) {
+            values.forEachIndexed { c, v ->
+                Text(
+                    v, Modifier.width(widths[c]).padding(horizontal = 12.dp, vertical = 10.dp), fontFamily = FontFamily.Monospace, fontSize = 13.sp,
+                    fontWeight = if (header) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = if (v == "NULL" && !header) MaterialTheme.colorScheme.outline else Color.Unspecified,
+                )
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        Cells(p.columns, header = true)
+        if (p.rows.isEmpty()) Text(stringResource(R.string.preview_no_rows), Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyColumn(Modifier.width(total), contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(p.rows) { row ->
+                Cells(row, header = false)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+    }
+}
+
+/** 等寬字型佔幾格：中日韓文字算兩格 */
+private fun textCells(s: String) = s.sumOf { (if (it.code >= 0x1100) 2 else 1).toInt() }
 
 private fun loadMySql(): List<DbInfo> {
     val cat = ServerManager.mysqlCatalog
@@ -191,8 +271,9 @@ private fun loadMySql(): List<DbInfo> {
         val items = runCatching {
             cat.open(name).use { db ->
                 Schema.tables(db).map { (t, type) ->
-                    val n = if (type == "view") -1L else (db.query("SELECT COUNT(*) FROM ${SqlLexer.quoteIdent(t)}").rows[0][0] as Number).toLong()
-                    Item(if (type == "view") "$t（view）" else t, n)
+                    val isView = type == "view"
+                    val n = if (isView) 0L else (db.query("SELECT COUNT(*) FROM ${SqlLexer.quoteIdent(t)}").rows[0][0] as Number).toLong()
+                    Item(t, n, isView)
                 }
             }
         }.getOrDefault(emptyList())
@@ -209,20 +290,16 @@ private fun loadMongo(): List<DbInfo> {
     }
 }
 
-private fun loadPreview(kind: String, db: String, item: String): Preview {
+private fun loadPreview(ctx: Context, kind: String, db: String, item: String): Preview {
     if (kind == "MySQL") {
-        val table = item.removeSuffix("（view）")
         ServerManager.mysqlCatalog.open(db).use { d ->
-            val r = d.query("SELECT * FROM ${SqlLexer.quoteIdent(table)} LIMIT 50")
-            val cells = listOf(r.columns) + r.rows.map { row -> row.map { v -> cell(v) } }
-            val widths = r.columns.indices.map { c -> minOf(40, cells.maxOf { it[c].length }) }
-            val text = cells.joinToString("\n") { row -> row.mapIndexed { c, s -> s.take(40).padEnd(widths[c]) }.joinToString(" │ ") }
-            return Preview("$db.$table", if (r.rows.isEmpty()) "${r.columns.joinToString(" │ ")}\n（沒有資料）" else text)
+            val r = d.query("SELECT * FROM ${SqlLexer.quoteIdent(item)} LIMIT 50")
+            return Preview("$db.$item", columns = r.columns, rows = r.rows.map { row -> row.map { v -> cell(v).take(200) } })
         }
     }
-    val d = ServerManager.mongoStore.db(db, false) ?: return Preview(item, "找不到資料庫")
+    val d = ServerManager.mongoStore.db(db, false) ?: return Preview(item, ctx.getString(R.string.db_not_found))
     val docs = d.locked { d.all(item).take(50) }
-    return Preview("$db.$item", if (docs.isEmpty()) "（沒有文件）" else docs.joinToString("\n\n") { toShellText(it) })
+    return Preview("$db.$item", if (docs.isEmpty()) ctx.getString(R.string.preview_no_docs) else docs.joinToString("\n\n") { toShellText(it) })
 }
 
 private fun cell(v: Any?): String = when (v) {

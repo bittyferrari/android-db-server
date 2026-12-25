@@ -9,10 +9,39 @@ data class LogEvent(
     val kind: Kind,
     /** "MySQL" 或 "MongoDB" */
     val server: String,
-    val message: String,
+    val text: LogText,
+    /** text 的參數；null 代表沒有名稱的客戶端 */
+    val args: List<String?> = emptyList(),
     val remote: String = "",
 ) {
     enum class Kind { CONNECT, DISCONNECT, AUTH_FAIL, DENIED, WRITE, ERROR, INFO }
+}
+
+/** 紀錄的內容。core 不依賴 Android，所以只記是哪一種訊息，顯示時（LogScreen）才轉成目前語言的文字。 */
+enum class LogText {
+    /** 不用翻譯的原文，例如 SQL */
+    RAW,
+    /** port */
+    SERVER_STARTED,
+    DENIED_NOT_LAN,
+    /** 帳號 */
+    CONNECTED,
+    /** 帳號、資料庫或客戶端名稱 */
+    CONNECTED_DETAIL,
+    /** 帳號 */
+    DISCONNECTED,
+    /** 錯誤訊息 */
+    CONNECTION_ERROR,
+    /** 帳號 */
+    AUTH_FAILED,
+    /** 指令、錯誤訊息 */
+    COMMAND_FAILED,
+    /** 資料庫 */
+    DB_CREATED,
+    /** 資料庫 */
+    DB_DROPPED,
+    /** 資料庫.集合 */
+    COLLECTION_DROPPED,
 }
 
 fun interface EventSink {

@@ -2,24 +2,31 @@ package com.bittyferrari.dbserver.ui
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,15 +34,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bittyferrari.dbserver.R
 import com.bittyferrari.dbserver.ServerManager
+import com.bittyferrari.dbserver.ServerState
+import com.bittyferrari.dbserver.core.ServerConfig
 import kotlinx.coroutines.delay
 import java.net.URLEncoder
 
@@ -44,7 +60,6 @@ fun ServerScreen(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val state by ServerManager.state.collectAsState()
     val config by ServerManager.config.collectAsState()
-    var showPass by remember { mutableStateOf(false) }
 
     // 連線數每兩秒更新
     var myConn by remember { mutableIntStateOf(0) }
@@ -56,132 +71,156 @@ fun ServerScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    Column(
-        modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ScreenColumn(stringResource(R.string.app_name), modifier) {
+        StatusPanel(state, config, myConn, mgConn, onStart = { ServerManager.start(ctx) }, onStop = { ServerManager.stop(ctx) })
+        for (e in state.errors) ErrorPanel(e.text(ctx))
+        if (config.mysqlEnabled || config.mongoEnabled) ConnectionPanel(config)
+        Panel(spacing = 8.dp) {
+            HintRow(R.drawable.ic_battery, stringResource(R.string.battery_hint)) {
+                runCatching { ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HintRow(R.drawable.ic_info, stringResource(R.string.storage_hint))
+        }
+    }
+}
+
+// ───────────────────────── 狀態 ─────────────────────────
+
+/** 最上面的大區塊：執行中用品牌漸層，停止時是中性色，遠遠看就知道狀態 */
+@Composable
+private fun StatusPanel(state: ServerState, config: ServerConfig, myConn: Int, mgConn: Int, onStart: () -> Unit, onStop: () -> Unit) {
+    val on = state.running
+    Surface(
+        shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth(),
+        color = if (on) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
     ) {
-        Text("DBServer", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Column((if (on) Modifier.background(Brand.gradient) else Modifier).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(10.dp).background(if (on) Brand.amber else MaterialTheme.colorScheme.outline, CircleShape))
+                Text(stringResource(if (on) R.string.status_running else R.string.status_stopped), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
 
-        // ── 狀態 ──
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = if (state.running) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            ),
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Dot(if (state.running) Color(0xFF2E9E6B) else Color(0xFF9AA0A6))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (state.running) "執行中" else "已停止", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    if (state.running) {
-                        Button(onClick = { ServerManager.stop(ctx) }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("停止") }
-                    } else {
-                        Button(onClick = { ServerManager.start(ctx) }) { Text("啟動") }
-                    }
-                }
-                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (config.mysqlEnabled) ServerLine("MySQL", config.mysqlPort, state.mysqlRunning, myConn)
-                if (config.mongoEnabled) ServerLine("MongoDB", config.mongoPort, state.mongoRunning, mgConn)
-                if (state.addresses.isEmpty()) {
-                    Text("找不到網路連線。請連上 Wi-Fi 或開啟熱點。")
-                } else {
-                    Text("手機的位址：", style = MaterialTheme.typography.bodyMedium)
-                    for (a in state.addresses) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(ServerManager.interfaceLabel(a.iface), style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(72.dp))
-                            CopyRow(a.ip, Modifier.weight(1f))
-                        }
-                    }
-                }
-                Text("電腦和手機要連在同一個 Wi-Fi（或電腦連手機的熱點）。", style = MaterialTheme.typography.bodySmall)
+            Addresses(state)
+
+            if (on) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (state.mysqlRunning) ServerTile("MySQL", config.mysqlPort, myConn, Modifier.weight(1f))
+                if (state.mongoRunning) ServerTile("MongoDB", config.mongoPort, mgConn, Modifier.weight(1f))
+            } else Text(stringResource(R.string.stopped_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            Button(
+                onClick = if (on) onStop else onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                colors = if (on) ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.16f), contentColor = Color.White) else ButtonDefaults.buttonColors(),
+            ) {
+                AppIcon(if (on) R.drawable.ic_stop else R.drawable.ic_start, size = 22.dp)
+                Text(stringResource(if (on) R.string.stop else R.string.start), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             }
         }
-
-        val ip = ServerManager.primaryIp() ?: "手機IP"
-        fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
-        fun mask(s: String) = if (showPass) s else "•".repeat(minOf(s.length, 8))
-
-        // ── MySQL ──
-        if (config.mysqlEnabled) {
-            Card {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("MySQL 連線方式", fontWeight = FontWeight.SemiBold)
-                    InfoLine("主機", ip); InfoLine("Port", config.mysqlPort.toString()); InfoLine("帳號", config.mysqlUser)
-                    PasswordLine(config.mysqlPassword, showPass) { showPass = !showPass }
-                    Spacer(Modifier.height(4.dp))
-                    Text("命令列", style = MaterialTheme.typography.labelMedium)
-                    CopyRow("mysql -h $ip -P ${config.mysqlPort} -u ${config.mysqlUser} -p")
-                    Text("連線網址（Node.js、Prisma、DBeaver…）", style = MaterialTheme.typography.labelMedium)
-                    val url = "mysql://${enc(config.mysqlUser)}:${enc(config.mysqlPassword)}@$ip:${config.mysqlPort}/"
-                    CopyRow(url, display = "mysql://${config.mysqlUser}:${mask(config.mysqlPassword)}@$ip:${config.mysqlPort}/")
-                    Text("JDBC（Java / Android Studio）", style = MaterialTheme.typography.labelMedium)
-                    CopyRow("jdbc:mysql://$ip:${config.mysqlPort}/?useSSL=false&allowPublicKeyRetrieval=true")
-                    Text("不支援 SSL：客戶端若預設要求加密，請設定 ssl-mode=DISABLED 或 useSSL=false。",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-
-        // ── MongoDB ──
-        if (config.mongoEnabled) {
-            Card {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("MongoDB 連線方式", fontWeight = FontWeight.SemiBold)
-                    InfoLine("主機", ip); InfoLine("Port", config.mongoPort.toString()); InfoLine("帳號", config.mongoUser)
-                    PasswordLine(config.mongoPassword, showPass) { showPass = !showPass }
-                    Spacer(Modifier.height(4.dp))
-                    val cred = if (config.mongoPassword.isEmpty()) "" else "${enc(config.mongoUser)}:${enc(config.mongoPassword)}@"
-                    val credShown = if (config.mongoPassword.isEmpty()) "" else "${config.mongoUser}:${mask(config.mongoPassword)}@"
-                    Text("連線字串（Compass、Node.js、Python…）", style = MaterialTheme.typography.labelMedium)
-                    CopyRow("mongodb://$cred$ip:${config.mongoPort}/", display = "mongodb://$credShown$ip:${config.mongoPort}/")
-                    Text("mongosh", style = MaterialTheme.typography.labelMedium)
-                    CopyRow("mongosh \"mongodb://$cred$ip:${config.mongoPort}/\"", display = "mongosh \"mongodb://$credShown$ip:${config.mongoPort}/\"")
-                }
-            }
-        }
-
-        TextButton(onClick = {
-            runCatching { ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-        }) { Text("背景常被系統關掉？到電池最佳化設定把 DBServer 設為「不限制」") }
-
-        Text(
-            "資料存在 App 內部空間。解除安裝 App 會一起刪除，重要資料請記得備份（例如用 mysqldump 或 mongodump）。",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
+/** 第一個位址放大顯示，其他的（熱點、VPN…）列在下面 */
 @Composable
-private fun ServerLine(name: String, port: Int, running: Boolean, conns: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Dot(if (running) Color(0xFF2E9E6B) else Color(0xFF9AA0A6))
-        Spacer(Modifier.width(8.dp))
-        Text("$name  ·  port $port", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
-        if (running) Text("$conns 個連線", style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun InfoLine(label: String, value: String) {
-    Row {
-        Text(label, modifier = Modifier.width(64.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun PasswordLine(pass: String, show: Boolean, toggle: () -> Unit) {
+private fun Addresses(state: ServerState) {
     val ctx = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("密碼", modifier = Modifier.width(64.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            when { pass.isEmpty() -> "（未設定，任何人都能連）"; show -> pass; else -> "•".repeat(8) },
-            fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f),
-            color = if (pass.isEmpty()) MaterialTheme.colorScheme.error else Color.Unspecified,
-        )
-        if (pass.isNotEmpty()) {
-            TextButton(onClick = toggle) { Text(if (show) "隱藏" else "顯示") }
-            TextButton(onClick = { copyText(ctx, pass) }) { Text("複製") }
+    val main = state.addresses.firstOrNull()
+    if (main == null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppIcon(R.drawable.ic_wifi_off)
+            Text(stringResource(R.string.no_network_hint), modifier = Modifier.weight(1f))
         }
+        return
+    }
+    val soft = LocalContentColor.current.copy(alpha = 0.78f)
+    Column {
+        Text(ServerManager.interfaceLabel(ctx, main.iface), style = MaterialTheme.typography.labelLarge, color = soft)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(main.ip, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+            IconButton(onClick = { copyText(ctx, main.ip) }) { AppIcon(R.drawable.ic_copy, description = stringResource(R.string.copy_address), size = 22.dp) }
+        }
+        for (a in state.addresses.drop(1)) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(ServerManager.interfaceLabel(ctx, a.iface), style = MaterialTheme.typography.bodyMedium, color = soft, modifier = Modifier.width(112.dp))
+            Text(a.ip, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = { copyText(ctx, a.ip) }) { AppIcon(R.drawable.ic_copy, description = stringResource(R.string.copy_address), size = 18.dp) }
+        }
+    }
+}
+
+@Composable
+private fun ServerTile(name: String, port: Int, conns: Int, modifier: Modifier) {
+    Column(modifier.background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Text(name, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f))
+        Text(port.toString(), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(pluralStringResource(R.plurals.connections, conns, conns), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// ───────────────────────── 連線資訊 ─────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConnectionPanel(config: ServerConfig) {
+    var showPass by remember { mutableStateOf(false) }
+    var choice by rememberSaveable { mutableStateOf("MySQL") }
+    val engines = listOfNotNull("MySQL".takeIf { config.mysqlEnabled }, "MongoDB".takeIf { config.mongoEnabled })
+    val engine = if (choice in engines) choice else engines.first()
+
+    val ip = ServerManager.primaryIp() ?: stringResource(R.string.ip_placeholder)
+    fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+    fun mask(s: String) = if (showPass) s else "•".repeat(minOf(s.length, 8))
+
+    Panel(spacing = 14.dp) {
+        PanelTitle(stringResource(R.string.connection_info))
+        if (engines.size > 1) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            engines.forEachIndexed { i, name ->
+                SegmentedButton(selected = name == engine, onClick = { choice = name }, shape = SegmentedButtonDefaults.itemShape(i, engines.size)) { Text(name) }
+            }
+        }
+
+        if (engine == "MySQL") {
+            Fields(ip, config.mysqlPort, config.mysqlUser, config.mysqlPassword, showPass) { showPass = !showPass }
+            CopyBlock("mysql -h $ip -P ${config.mysqlPort} -u ${config.mysqlUser} -p", stringResource(R.string.label_cli))
+            CopyBlock(
+                "mysql://${enc(config.mysqlUser)}:${enc(config.mysqlPassword)}@$ip:${config.mysqlPort}/", stringResource(R.string.label_url),
+                display = "mysql://${config.mysqlUser}:${mask(config.mysqlPassword)}@$ip:${config.mysqlPort}/",
+            )
+            CopyBlock("jdbc:mysql://$ip:${config.mysqlPort}/?useSSL=false&allowPublicKeyRetrieval=true", "JDBC (Java / Android Studio)")
+            HintRow(R.drawable.ic_info, stringResource(R.string.ssl_hint))
+        } else {
+            Fields(ip, config.mongoPort, config.mongoUser, config.mongoPassword, showPass) { showPass = !showPass }
+            val noPass = config.mongoPassword.isEmpty()
+            val cred = if (noPass) "" else "${enc(config.mongoUser)}:${enc(config.mongoPassword)}@"
+            val shown = if (noPass) "" else "${config.mongoUser}:${mask(config.mongoPassword)}@"
+            CopyBlock("mongodb://$cred$ip:${config.mongoPort}/", stringResource(R.string.label_conn_string), display = "mongodb://$shown$ip:${config.mongoPort}/")
+            CopyBlock("mongosh \"mongodb://$cred$ip:${config.mongoPort}/\"", "mongosh", display = "mongosh \"mongodb://$shown$ip:${config.mongoPort}/\"")
+        }
+        HintRow(R.drawable.ic_wifi, stringResource(R.string.same_wifi_hint))
+    }
+}
+
+@Composable
+private fun Fields(ip: String, port: Int, user: String, pass: String, showPass: Boolean, toggle: () -> Unit) {
+    Column {
+        FieldRow(stringResource(R.string.field_host), ip) { CopyButton(ip) }
+        FieldRow(stringResource(R.string.field_port), port.toString()) { CopyButton(port.toString()) }
+        FieldRow(stringResource(R.string.field_user), user) { CopyButton(user) }
+        if (pass.isEmpty()) FieldRow(stringResource(R.string.field_password), stringResource(R.string.password_not_set), warning = true) {}
+        else FieldRow(stringResource(R.string.field_password), if (showPass) pass else "•".repeat(8)) {
+            IconButton(onClick = toggle) {
+                AppIcon(if (showPass) R.drawable.ic_hide else R.drawable.ic_show, description = stringResource(if (showPass) R.string.hide else R.string.show), size = 20.dp, tint = MaterialTheme.colorScheme.primary)
+            }
+            CopyButton(pass)
+        }
+    }
+}
+
+@Composable
+private fun FieldRow(label: String, value: String, warning: Boolean = false, actions: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(dimensionResource(R.dimen.info_label_width)))
+        if (warning) Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+        else Text(value, fontFamily = FontFamily.Monospace, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
     }
 }

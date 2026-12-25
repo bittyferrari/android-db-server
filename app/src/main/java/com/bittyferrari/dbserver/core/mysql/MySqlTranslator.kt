@@ -4,7 +4,10 @@ import com.bittyferrari.dbserver.core.mysql.SqlLexer.render
 
 /** 翻譯時需要的連線狀態 */
 interface TranslateContext {
+    /** 語句執行時所在的資料庫 */
     val currentDb: String?
+    /** 連線選擇的資料庫（USE），也就是 DATABASE() 的值；語句指定別的資料庫時會和 currentDb 不同 */
+    val sessionDb: String? get() = currentDb
     val lastInsertId: Long
     val foundRows: Long
     val rowCount: Long
@@ -114,7 +117,7 @@ object MySqlTranslator {
             "LOCK", "UNLOCK", "FLUSH", "ANALYZE", "OPTIMIZE", "CHECK", "REPAIR", "KILL", "GRANT", "REVOKE",
             "DO", "RESET", "PURGE", "CHECKSUM", "INSTALL", "UNINSTALL", "CACHE", "BINLOG" -> Plan.Ok()
             "CALL", "LOAD", "HANDLER", "PREPARE", "EXECUTE", "DEALLOCATE", "XA", "IMPORT", "CLONE", "SHUTDOWN", "RESTART" ->
-                Plan.Fail(1235, "42000", "DBServer does not support '$w0' yet")
+                Plan.Fail(1235, "42000", "DbServer does not support '$w0' yet")
             else -> Plan.Fail(1064, "42000", "You have an error in your SQL syntax near '${toks[0].text}'")
         }
     }
@@ -368,7 +371,7 @@ object MySqlTranslator {
                 )
             }
             "USER", "ROLE" -> Plan.Ok()
-            else -> Plan.Fail(1235, "42000", "DBServer does not support CREATE $kind")
+            else -> Plan.Fail(1235, "42000", "DbServer does not support CREATE $kind")
         }
     }
 
@@ -606,7 +609,7 @@ object MySqlTranslator {
                 Plan.Exec(listOf("DROP INDEX $ifx${SqlLexer.quoteIdent(indexName(table, name))}"), dml = false)
             }
             "USER", "ROLE", "EVENT", "TRIGGER", "PROCEDURE", "FUNCTION" -> Plan.Ok()
-            else -> Plan.Fail(1235, "42000", "DBServer does not support DROP $kind")
+            else -> Plan.Fail(1235, "42000", "DbServer does not support DROP $kind")
         }
     }
 
@@ -881,7 +884,7 @@ object MySqlTranslator {
             "LAST_INSERT_ID" -> if (args.isEmpty()) build(lit(ctx.lastInsertId, "")) else paren(a(0))
             "FOUND_ROWS" -> build(lit(ctx.foundRows, ""))
             "ROW_COUNT" -> build(lit(ctx.rowCount, ""))
-            "DATABASE", "SCHEMA" -> build(lit(ctx.currentDb, ""))
+            "DATABASE", "SCHEMA" -> build(lit(ctx.sessionDb, ""))
             "VERSION" -> build(lit(ctx.sysVar("version"), ""))
             "USER", "CURRENT_USER", "SESSION_USER", "SYSTEM_USER" -> build(lit(ctx.userAtHost, ""))
             "CONNECTION_ID" -> build(lit(ctx.connectionId, ""))

@@ -1,6 +1,7 @@
 package com.bittyferrari.dbserver.core.mongo
 
 import com.bittyferrari.dbserver.core.LogEvent
+import com.bittyferrari.dbserver.core.LogText
 import java.util.Base64
 
 /** 所有 MongoDB 指令 */
@@ -44,13 +45,13 @@ internal class MongoCommands(private val srv: MongoServer) {
             "currentop" -> ok("inprog" to mutableListOf<Any?>())
             "usersinfo" -> ok("users" to mutableListOf<Any?>(doc("user" to srv.config.mongoUser, "db" to "admin", "roles" to mutableListOf<Any?>(doc("role" to "root", "db" to "admin")))))
             "rolesinfo" -> ok("roles" to mutableListOf<Any?>())
-            "createuser", "updateuser", "dropuser", "grantrolestouser" -> throw MongoError(115, "CommandNotSupported", "DBServer has a single user; set it in the app")
+            "createuser", "updateuser", "dropuser", "grantrolestouser" -> throw MongoError(115, "CommandNotSupported", "DbServer has a single user; set it in the app")
             "validate" -> ok("valid" to true, "ns" to "$db.${cmd[name]}")
             "listdatabases" -> listDatabases(cmd)
             "dropdatabase" -> {
                 val existed = store.exists(db)
                 store.drop(db)
-                if (existed) { srv.log(LogEvent.Kind.WRITE, "刪除資料庫 $db"); srv.dataChanged() }
+                if (existed) { srv.log(LogEvent.Kind.WRITE, LogText.DB_DROPPED, db); srv.dataChanged() }
                 ok("dropped" to db)
             }
             "listcollections" -> listCollections(cmd, db)
@@ -66,13 +67,13 @@ internal class MongoCommands(private val srv: MongoServer) {
                 val coll = cmd[name] as String
                 val d = store.db(db, false)
                 val n = d?.locked { d.drop(coll) } ?: -1
-                if (n >= 0) { srv.dataChanged(); srv.log(LogEvent.Kind.WRITE, "刪除集合 $db.$coll") }
+                if (n >= 0) { srv.dataChanged(); srv.log(LogEvent.Kind.WRITE, LogText.COLLECTION_DROPPED, "$db.$coll") }
                 ok("ns" to "$db.$coll", "nIndexesWas" to maxOf(n, 0))
             }
             "renamecollection" -> {
                 val from = cmd[name] as String; val to = cmd["to"] as String
                 val fromDb = from.substringBefore('.'); val toDb = to.substringBefore('.')
-                if (fromDb != toDb) throw MongoError(20, "IllegalOperation", "Renaming across databases is not supported by DBServer")
+                if (fromDb != toDb) throw MongoError(20, "IllegalOperation", "Renaming across databases is not supported by DbServer")
                 val d = store.db(fromDb, false) ?: throw MongoError(26, "NamespaceNotFound", "Source collection $from does not exist")
                 d.locked { d.rename(from.substringAfter('.'), to.substringAfter('.'), cmd["dropTarget"] == true) }
                 srv.dataChanged()
@@ -164,7 +165,7 @@ internal class MongoCommands(private val srv: MongoServer) {
                 ok("db" to db, "collections" to colls, "views" to 0, "objects" to objects, "dataSize" to size.toDouble(), "storageSize" to store.file(db).length().toDouble(),
                     "indexes" to colls, "indexSize" to 0.0, "fsUsedSize" to 0.0, "fsTotalSize" to 0.0)
             }
-            "explain" -> ok("queryPlanner" to doc("plannerVersion" to 1, "namespace" to db, "winningPlan" to doc("stage" to "COLLSCAN")), "note" to "DBServer always scans collections")
+            "explain" -> ok("queryPlanner" to doc("plannerVersion" to 1, "namespace" to db, "winningPlan" to doc("stage" to "COLLSCAN")), "note" to "DbServer always scans collections")
             else -> throw MongoError(59, "CommandNotFound", "no such command: '$name'")
         }
     }
@@ -220,7 +221,7 @@ internal class MongoCommands(private val srv: MongoServer) {
             return ok("conversationId" to 1, "done" to true, "payload" to bin(""))
         }
         val final = try { sc.finish(payload(cmd)) } catch (e: MongoError) {
-            srv.log(LogEvent.Kind.AUTH_FAIL, "登入失敗（帳號 ${sc.username}）", s.remote)
+            srv.log(LogEvent.Kind.AUTH_FAIL, LogText.AUTH_FAILED, sc.username, remote = s.remote)
             s.scram = null
             throw e
         }
@@ -383,7 +384,7 @@ internal class MongoCommands(private val srv: MongoServer) {
             created
         }
         if (created) srv.dataChanged()
-        if (srv.config.logWrites) srv.log(LogEvent.Kind.WRITE, "insert $db.$coll（$n 筆）", s.remote)
+        if (srv.config.logWrites) srv.log(LogEvent.Kind.WRITE, LogText.RAW, "insert $db.$coll ($n)", remote = s.remote)
         return ok("n" to n).also { if (errors.isNotEmpty()) it["writeErrors"] = errors }
     }
 

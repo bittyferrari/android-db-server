@@ -57,8 +57,9 @@ class ColInfo(
 class IdxInfo(val name: String, val displayName: String, val unique: Boolean, val primary: Boolean, val columns: List<String>)
 
 object Schema {
+    /** 使用者的資料表和 view。android_metadata 是 Android 開啟資料庫時自動建立的內部表，不列出來 */
     fun tables(db: SqlDb): List<Pair<String, String>> =
-        db.query("SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        db.query("SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata' ORDER BY name")
             .rows.map { it[0].toString() to it[1].toString() }
 
     fun tableSql(db: SqlDb, table: String): String? =

@@ -277,7 +277,7 @@ object Expr {
                 val fmt = (m["format"] as? String) ?: "%Y-%m-%dT%H:%M:%S.%LZ"
                 formatDate(d.millis, fmt)
             }
-            else -> throw MongoError(168, "InvalidPipelineOperator", "Unrecognized expression '$op' (not supported by DBServer)")
+            else -> throw MongoError(168, "InvalidPipelineOperator", "Unrecognized expression '$op' (not supported by DbServer)")
         }
     }
 
@@ -371,7 +371,7 @@ class Pipeline(private val lookup: (String) -> List<Doc>) {
                 "\$facet" -> listOf(Doc().also { out -> for ((k, sub) in arg as Map<String, Any?>) out[k] = run(docs, sub as List<Any?>).toMutableList() })
                 "\$bucket" -> bucket(docs, arg as Map<String, Any?>)
                 "\$collStats", "\$indexStats", "\$currentOp", "\$listSessions", "\$planCacheStats" -> emptyList()
-                else -> throw MongoError(40324, "Location40324", "Unrecognized pipeline stage name: '$name' (not supported by DBServer)")
+                else -> throw MongoError(40324, "Location40324", "Unrecognized pipeline stage name: '$name' (not supported by DbServer)")
             }
         }
         return docs

@@ -1,6 +1,7 @@
 package com.bittyferrari.dbserver.core.mysql
 
 import com.bittyferrari.dbserver.core.LogEvent
+import com.bittyferrari.dbserver.core.LogText
 import com.bittyferrari.dbserver.core.mysql.MySqlTranslator.lit
 import com.bittyferrari.dbserver.core.sql.SqlDb
 import com.bittyferrari.dbserver.core.sql.SqlException
@@ -25,9 +26,16 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
         private set
     private var db: SqlDb? = null
     private var memDb: SqlDb? = null
+    /** 這條語句用 `db`.`table` 指定的資料庫（和 currentDb 不同時才有值） */
+    private var routedDb: String? = null
+    /** routedDb 用的連線；平常語句結束就關掉，在交易中則留到 COMMIT / ROLLBACK */
+    private val otherDbs = LinkedHashMap<String, SqlDb>()
+    /** 用 BEGIN / START TRANSACTION 開始、還沒結束的交易 */
+    private var explicitTx = false
+    private val activeDb get() = routedDb ?: currentDb
     var autocommit = true
         private set
-    val inTransaction get() = (db ?: memDb)?.inTransaction == true
+    val inTransaction get() = openDbs().any { it.inTransaction }
 
     override var lastInsertId = 0L
     override var foundRows = 0L
@@ -55,7 +63,14 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
 
     override fun userVar(name: String): Any? = userVars[name]
 
+    private fun openDbs(): List<SqlDb> = listOfNotNull(db, memDb) + otherDbs.values
+
     private fun handle(): SqlDb {
+        routedDb?.let { name ->
+            return otherDbs.getOrPut(name) {
+                catalog.open(name).also { if (sessVars["foreign_key_checks"] == 0L) it.execute("PRAGMA foreign_keys = OFF") }
+            }
+        }
         if (currentDb != null && !currentDb.equals("information_schema", true)) {
             db?.let { return it }
             return catalog.open(currentDb!!).also { db = it }
@@ -64,10 +79,11 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
     }
 
     fun close() {
-        runCatching { if (inTransaction) (db ?: memDb)?.rollback() }
-        runCatching { db?.close() }
-        runCatching { memDb?.close() }
-        db = null; memDb = null
+        for (d in openDbs()) {
+            runCatching { if (d.inTransaction) d.rollback() }
+            runCatching { d.close() }
+        }
+        db = null; memDb = null; otherDbs.clear()
     }
 
     // ───────────────────────── 切換資料庫 ─────────────────────────
@@ -85,8 +101,47 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
         if (name == currentDb) return
         runCatching { if (db?.inTransaction == true) db?.commit() }
         runCatching { db?.close() }
-        db = null
+        db = name?.let { otherDbs.remove(it) } // 交易中已經開著的連線直接沿用，避免自己鎖住自己
         currentDb = name
+    }
+
+    private fun commitAll() {
+        explicitTx = false
+        for (d in openDbs()) if (d.inTransaction) d.commit()
+    }
+
+    private fun rollbackAll() {
+        explicitTx = false
+        for (d in openDbs()) if (d.inTransaction) d.rollback()
+    }
+
+    private fun closeIdleOthers() {
+        val it = otherDbs.values.iterator()
+        while (it.hasNext()) {
+            val d = it.next()
+            if (!d.inTransaction) { runCatching { d.close() }; it.remove() }
+        }
+    }
+
+    /** 語句指定了別的資料庫時設定 routedDb；沒辦法執行時回傳錯誤。 */
+    private fun route(toks: List<Tok>): Res.Err? {
+        val refs = DbRefs.find(toks)
+        // information_schema 是另外模擬的，由 Plan.InfoQuery 處理
+        if (refs.dbs.isEmpty() || refs.dbs.any { it.equals("information_schema", true) }) return null
+        val names = refs.dbs.map { catalog.resolve(it) ?: return Res.Err(1049, "42000", "Unknown database '$it'") }.distinct()
+        if (refs.hasUnqualified && currentDb == null) return Res.Err(1046, "3D000", "No database selected")
+        val all = if (refs.hasUnqualified) (names + currentDb!!).distinct() else names
+        if (all.size > 1) return Res.Err(1235, "42000", "DbServer does not support using several databases in one statement (${all.joinToString(", ")})")
+        if (all[0] == currentDb) return null
+        if (toks[0].isWord("CREATE") && toks.getOrNull(1)?.isWord("TEMPORARY") == true)
+            return Res.Err(1235, "42000", "DbServer can only create temporary tables in the current database; run USE `${all[0]}` first")
+        routedDb = all[0]
+        return null
+    }
+
+    /** 翻譯時把 routedDb 當成目前的資料庫，這樣 `db`.`table` 的前綴會被去掉 */
+    private inner class RoutedContext(override val currentDb: String?) : TranslateContext by this@SqlExecutor {
+        override val sessionDb get() = this@SqlExecutor.currentDb
     }
 
     // ───────────────────────── 執行 ─────────────────────────
@@ -124,8 +179,16 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
         return runOne(bound)
     }
 
-    private fun runOne(toks: List<Tok>): Res {
-        val plan = try { MySqlTranslator.translate(toks, this) } catch (e: SqlSyntaxError) {
+    private fun runOne(toks: List<Tok>): Res = try {
+        route(toks) ?: runRouted(toks)
+    } finally {
+        routedDb = null
+        closeIdleOthers()
+    }
+
+    private fun runRouted(toks: List<Tok>): Res {
+        val ctx = if (routedDb != null) RoutedContext(routedDb) else this
+        val plan = try { MySqlTranslator.translate(toks, ctx) } catch (e: SqlSyntaxError) {
             return Res.Err(1064, "42000", "You have an error in your SQL syntax: ${e.message}")
         } catch (e: IndexOutOfBoundsException) {
             return Res.Err(1064, "42000", "You have an error in your SQL syntax near '${SqlLexer.render(toks).take(80)}'")
@@ -165,7 +228,7 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
                 !validDbName(plan.name) -> Res.Err(1102, "42000", "Incorrect database name '${plan.name}' (use letters, digits, _ - \$)")
                 else -> {
                     catalog.create(plan.name)
-                    srv.log(LogEvent.Kind.WRITE, "建立資料庫 ${plan.name}")
+                    srv.log(LogEvent.Kind.WRITE, LogText.DB_CREATED, plan.name)
                     srv.dataChanged()
                     Res.Ok(1)
                 }
@@ -177,8 +240,9 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
                 if (plan.ifExists) Res.Ok() else Res.Err(1008, "HY000", "Can't drop database '${plan.name}'; database doesn't exist")
             } else {
                 if (real == currentDb) switchTo(null)
+                otherDbs.remove(real)?.let { d -> runCatching { if (d.inTransaction) d.rollback() }; runCatching { d.close() } }
                 catalog.drop(real)
-                srv.log(LogEvent.Kind.WRITE, "刪除資料庫 $real")
+                srv.log(LogEvent.Kind.WRITE, LogText.DB_DROPPED, real)
                 srv.dataChanged()
                 Res.Ok(0)
             }
@@ -186,17 +250,17 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
         is Plan.Show -> show(plan.toks)
         is Plan.Describe -> describe(plan.table, plan.db, plan.full)
         is Plan.SetVars -> { for (it in plan.items) setVar(it); Res.Ok() }
-        Plan.Begin -> { val h = handle(); if (h.inTransaction) h.commit(); h.begin(); Res.Ok() }
-        Plan.Commit -> { val h = handle(); if (h.inTransaction) h.commit(); Res.Ok() }
-        Plan.Rollback -> { val h = handle(); if (h.inTransaction) h.rollback(); Res.Ok() }
+        Plan.Begin -> { commitAll(); handle().begin(); explicitTx = true; Res.Ok() }
+        Plan.Commit -> { commitAll(); Res.Ok() }
+        Plan.Rollback -> { rollbackAll(); Res.Ok() }
         is Plan.Ok -> Res.Ok(info = plan.info)
         is Plan.Fail -> Res.Err(plan.code, plan.state, plan.msg)
     }
 
     private fun runExec(plan: Plan.Exec): Res {
-        if (currentDb.equals("information_schema", true)) return Res.Err(1044, "42000", "Access denied to database 'information_schema'")
+        if (activeDb.equals("information_schema", true)) return Res.Err(1044, "42000", "Access denied to database 'information_schema'")
         val h = handle()
-        if (!autocommit && !h.inTransaction) h.begin()
+        if ((!autocommit || explicitTx) && !h.inTransaction) h.begin()
         var affected = 0L
         var lastId = 0L
         for (raw in plan.sqls) {
@@ -217,7 +281,7 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
         if (plan.isInsert && lastId > 0) lastInsertId = lastId
         rowCount = affected
         if (!plan.dml) srv.dataChanged()
-        if (srv.config.logWrites) srv.log(LogEvent.Kind.WRITE, (currentDb?.let { "$it：" } ?: "") + plan.sqls.first().take(160))
+        if (srv.config.logWrites) srv.log(LogEvent.Kind.WRITE, LogText.RAW, (activeDb?.let { "$it: " } ?: "") + plan.sqls.first().take(160))
         return Res.Ok(affected, if (plan.isInsert) lastId else 0)
     }
 
@@ -257,7 +321,7 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
         when (name) {
             "autocommit" -> {
                 val on = when (v) { is Number -> v.toLong() != 0L; is String -> v.equals("ON", true) || v == "1" || v.equals("TRUE", true); else -> true }
-                if (on && !autocommit) { val h = handle(); if (h.inTransaction) h.commit() }
+                if (on && !autocommit) commitAll()
                 autocommit = on
             }
             "foreign_key_checks" -> {
@@ -290,14 +354,28 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
 
     // ───────────────────────── 錯誤轉換 ─────────────────────────
 
+    /**
+     * 取出 SQLite 真正的錯誤訊息：
+     * Android：no such table: t (code 1 SQLITE_ERROR[1]): , while compiling: SELECT ...
+     * sqlite-jdbc：[SQLITE_CONSTRAINT_UNIQUE] A UNIQUE constraint failed (UNIQUE constraint failed: t.id)
+     */
+    private fun sqliteMessage(raw: String): String {
+        val code = ANDROID_CODE.find(raw)
+        return when {
+            code != null -> raw.substring(0, code.range.first)
+            raw.startsWith("[SQLITE") -> raw.substringAfter("(", raw).removeSuffix(")")
+            else -> raw
+        }.trim().ifEmpty { raw }
+    }
+
     private fun mapError(raw: String): Res.Err {
-        val msg = raw.substringAfter("(", raw).removeSuffix(")").ifBlank { raw }
+        val msg = sqliteMessage(raw)
         fun after(key: String) = msg.substringAfter(key).trim()
         return when {
             msg.contains("no such table:") -> {
                 val t = after("no such table:")
-                if (currentDb == null) Res.Err(1046, "3D000", "No database selected")
-                else Res.Err(1146, "42S02", "Table '$currentDb.$t' doesn't exist")
+                if (activeDb == null) Res.Err(1046, "3D000", "No database selected")
+                else Res.Err(1146, "42S02", "Table '$activeDb.$t' doesn't exist")
             }
             msg.contains("no such column:") -> Res.Err(1054, "42S22", "Unknown column '${after("no such column:")}' in 'field list'")
             msg.contains("UNIQUE constraint failed:") -> Res.Err(1062, "23000", "Duplicate entry for key '${after("UNIQUE constraint failed:")}'")
@@ -307,7 +385,7 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
             msg.contains("already exists") && msg.contains("table", true) -> Res.Err(1050, "42S01", "Table '${msg.substringAfter("table ").substringBefore(" already").trim('"')}' already exists")
             msg.contains("already exists") && msg.contains("index", true) -> Res.Err(1061, "42000", "Duplicate key name")
             msg.contains("duplicate column name") -> Res.Err(1060, "42S21", "Duplicate column name '${after("duplicate column name:")}'")
-            msg.contains("no such function:") -> Res.Err(1305, "42000", "FUNCTION ${after("no such function:")} does not exist (not supported by DBServer)")
+            msg.contains("no such function:") -> Res.Err(1305, "42000", "FUNCTION ${after("no such function:")} does not exist (not supported by DbServer)")
             msg.contains("no such index:") -> Res.Err(1091, "42000", "Can't DROP '${after("no such index:")}'; check that column/key exists")
             msg.contains("database is locked") || msg.contains("SQLITE_BUSY") -> Res.Err(1205, "HY000", "Lock wait timeout exceeded; try restarting transaction")
             msg.contains("syntax error") || msg.contains("near \"") -> Res.Err(1064, "42000", "You have an error in your SQL syntax ($msg)")
@@ -451,7 +529,7 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
             "WARNINGS", "ERRORS" -> rows(listOf("Level", "Code", "Message"), emptyList())
             "COUNT" -> rows(listOf("@@session.warning_count"), listOf(listOf(0L)))
             "ENGINES" -> rows(listOf("Engine", "Support", "Comment", "Transactions", "XA", "Savepoints"),
-                listOf(listOf("SQLite", "DEFAULT", "DBServer stores every database in an SQLite file", "YES", "NO", "YES"),
+                listOf(listOf("SQLite", "DEFAULT", "DbServer stores every database in an SQLite file", "YES", "NO", "YES"),
                     listOf("InnoDB", "YES", "Alias of SQLite", "YES", "NO", "YES")))
             "CHARACTER", "CHARSET" -> rows(listOf("Charset", "Description", "Default collation", "Maxlen"),
                 listOf(listOf("utf8mb4", "UTF-8 Unicode", "utf8mb4_general_ci", 4L), listOf("utf8mb3", "UTF-8 Unicode", "utf8mb3_general_ci", 3L),
@@ -484,7 +562,7 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
             "PROCEDURE", "FUNCTION" -> rows(listOf("Db", "Name", "Type", "Definer", "Modified", "Created", "Security_type", "Comment"), emptyList())
             "OPEN" -> rows(listOf("Database", "Table", "In_use", "Name_locked"), emptyList())
             "MASTER", "SLAVE", "REPLICA", "REPLICAS", "BINARY", "BINLOG", "RELAYLOG", "PROFILES", "PROFILE" -> rows(listOf("Value"), emptyList())
-            else -> Res.Err(1064, "42000", "SHOW $w is not supported by DBServer")
+            else -> Res.Err(1064, "42000", "SHOW $w is not supported by DbServer")
         }
     }
 
@@ -511,4 +589,8 @@ internal class SqlExecutor(private val srv: MySqlServer, private val session: My
 
     @Suppress("unused")
     private fun SqlRows.toRes() = Res.Rows(columns, rows)
+
+    private companion object {
+        val ANDROID_CODE = Regex(""" \(code \d+""")
+    }
 }

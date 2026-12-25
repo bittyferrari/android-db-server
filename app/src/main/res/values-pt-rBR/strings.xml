@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Tabs / 分頁 -->
+    <string name="nav_server">Servidor</string>
+    <string name="nav_data">Dados</string>
+    <string name="nav_log">Registro</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Common / 共用 -->
+    <string name="copy">Copiar</string>
+    <string name="copied">Copiado</string>
+    <string name="show">Mostrar</string>
+    <string name="hide">Ocultar</string>
+    <string name="start">Iniciar</string>
+    <string name="stop">Parar</string>
+    <string name="save">Salvar</string>
+    <string name="saved">Salvo</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Excluir</string>
+    <string name="create">Criar</string>
+    <string name="clear">Limpar</string>
+    <string name="back">Voltar</string>
+    <string name="field_host">Host</string>
+    <string name="field_port">Porta</string>
+    <string name="field_user">Usuário</string>
+    <string name="field_password">Senha</string>
+
+    <!-- Server screen / 伺服器頁 -->
+    <string name="status_running">Em execução</string>
+    <string name="status_stopped">Parado</string>
+    <string name="stopped_hint">Inicie o servidor para que outros dispositivos possam se conectar.</string>
+    <string name="connection_info">Dados de conexão</string>
+    <string name="copy_address">Copiar endereço</string>
+    <string name="no_network_hint">Nenhuma conexão de rede encontrada. Conecte-se ao Wi-Fi ou ative o ponto de acesso.</string>
+    <string name="same_wifi_hint">O computador e o telefone devem estar na mesma rede Wi-Fi (ou conecte o computador ao ponto de acesso do telefone).</string>
+    <string name="ip_placeholder">IP_DO_TELEFONE</string>
+    <string name="label_cli">Linha de comando</string>
+    <string name="label_url">URL de conexão (Node.js, Prisma, DBeaver…)</string>
+    <string name="label_conn_string">String de conexão (Compass, Node.js, Python…)</string>
+    <string name="ssl_hint">SSL não é compatível. Se o cliente exigir criptografia por padrão, defina ssl-mode=DISABLED ou useSSL=false.</string>
+    <string name="battery_hint">É encerrado em segundo plano? Defina o DbServer como “Sem restrições” na otimização de bateria</string>
+    <string name="storage_hint">Os dados ficam dentro do app. Desinstalar o app os exclui, então faça backup do que for importante (por exemplo, com mysqldump ou mongodump).</string>
+    <string name="password_not_set">(não definida, qualquer pessoa pode se conectar)</string>
+    <string name="iface_hotspot">Ponto de acesso</string>
+    <string name="iface_ethernet">Ethernet</string>
+    <string name="iface_mobile">Dados móveis</string>
+
+    <!-- Errors / 錯誤 -->
+    <string name="err_none_enabled">MySQL e MongoDB estão desativados. Ative pelo menos um em Ajustes.</string>
+    <string name="err_port_in_use">%1$s: a porta %2$s já está em uso. Escolha outra.</string>
+    <string name="err_start_failed">%1$s: %2$s</string>
+
+    <!-- Settings / 設定頁 -->
+    <string name="language">Idioma / Language</string>
+    <string name="language_system">Padrão do sistema</string>
+    <string name="section_security">Segurança</string>
+    <string name="unsaved_changes">Alterações não salvas</string>
+    <string name="port_range">Use um valor entre 1024 e 65535</string>
+    <string name="password_empty_hint">Vazio = sem senha (não recomendado)</string>
+    <string name="error_same_port">Os dois servidores não podem usar a mesma porta</string>
+    <string name="lan_only">Somente rede local</string>
+    <string name="lan_only_sub">Recusa conexões que não sejam de endereços privados, como 192.168.x.x e 10.x.x.x</string>
+    <string name="log_writes">Registrar cada gravação</string>
+    <string name="log_writes_sub">Mostra gravações como INSERT e UPDATE na aba Registro (para depuração)</string>
+    <string name="no_encryption_hint">As conexões não são criptografadas (sem SSL/TLS), então alguém na mesma rede poderia ver o tráfego. Use apenas em redes confiáveis e com uma senha exclusiva.</string>
+    <string name="about_button">Sobre e licenças de código aberto</string>
+
+    <!-- Data screen / 資料頁 -->
+    <string name="new_database">Novo banco de dados</string>
+    <string name="loading">Carregando…</string>
+    <string name="empty_mysql">Ainda não há bancos de dados. Crie um com CREATE DATABASE ou com o botão acima.</string>
+    <string name="empty_mongo">Ainda não há bancos de dados. Um é criado automaticamente na primeira gravação.</string>
+    <string name="drop_this_database">Excluir este banco de dados</string>
+    <string name="preview_hint">Toque em uma tabela ou coleção para ver as primeiras 50 linhas. Para editar os dados, conecte-se com uma ferramenta de banco de dados no computador.</string>
+    <string name="drop_title">Excluir %1$s?</string>
+    <string name="drop_message">O banco de dados %1$s “%2$s” e todos os seus dados serão excluídos. Esta ação não pode ser desfeita.</string>
+    <string name="create_title">Novo banco de dados %1$s</string>
+    <string name="field_name">Nome</string>
+    <string name="name_rule">Letras, números, _ ou -</string>
+    <string name="create_failed">Não foi possível criar</string>
+    <string name="read_failed">Não foi possível ler os dados</string>
+    <string name="db_not_found">Banco de dados não encontrado</string>
+    <string name="preview_first_rows">Primeiras 50 linhas</string>
+    <string name="preview_no_rows">(sem dados)</string>
+    <string name="preview_no_docs">(sem documentos)</string>
+
+    <!-- Log / 紀錄頁 -->
+    <string name="log_empty">Nada registrado ainda. Conexões, falhas de login e erros aparecem aqui.</string>
+    <string name="log_client">Cliente</string>
+    <string name="log_server_started">Servidor iniciado na porta %1$s</string>
+    <string name="log_denied_not_lan">Conexão de fora da rede local recusada</string>
+    <string name="log_connected">%1$s: conectado</string>
+    <string name="log_connected_detail">%1$s: conectado (%2$s)</string>
+    <string name="log_disconnected">%1$s: desconectado</string>
+    <string name="log_connection_error">Erro de conexão: %1$s</string>
+    <string name="log_auth_failed">Falha no login (usuário %1$s)</string>
+    <string name="log_command_failed">Falha em %1$s: %2$s</string>
+    <string name="log_db_created">Banco de dados %1$s criado</string>
+    <string name="log_db_dropped">Banco de dados %1$s excluído</string>
+    <string name="log_collection_dropped">Coleção %1$s excluída</string>
+
+    <!-- Notification / 通知 -->
+    <string name="notif_channel">Servidor em execução</string>
+    <string name="notif_channel_desc">Exibida enquanto o DbServer é executado em segundo plano</string>
+    <string name="notif_title">DbServer em execução</string>
+    <string name="notif_no_network">Sem conexão de rede</string>
+
+    <!-- About / 關於頁 -->
+    <string name="about_desc">Transforma seu telefone em um servidor de banco de dados na rede local. Computadores e outros dispositivos podem se conectar com clientes MySQL ou MongoDB comuns.</string>
+    <string name="about_source">Código-fonte</string>
+    <string name="about_license">O DbServer é um software de código aberto publicado sob a licença MIT.</string>
+    <string name="open_in_browser">Abrir no navegador</string>
+    <string name="about_how">Como funciona e limitações</string>
+    <string name="about_how_body">• Os dados ficam no SQLite integrado ao telefone.\n• Os protocolos do MySQL e do MongoDB foram implementados do zero; nenhum código do MySQL ou do MongoDB está incluído.\n• A sintaxe SQL comum e as consultas, atualizações e agregações do MongoDB são compatíveis. Procedimentos armazenados, gatilhos, busca de texto completo, consultas geoespaciais, replicação e sharding não são.\n• As transações do MySQL equivalem a SERIALIZABLE; apenas uma conexão pode gravar por vez.\n• As conexões não são criptografadas. Use apenas em redes confiáveis.</string>
+    <string name="about_trademark">Marcas registradas</string>
+    <string name="about_trademark_body">MySQL é uma marca da Oracle e/ou de suas afiliadas. MongoDB é uma marca da MongoDB, Inc. O DbServer não é afiliado, endossado nem patrocinado pela Oracle ou pela MongoDB, Inc.; os nomes são usados apenas para descrever os protocolos compatíveis.</string>
+    <string name="about_components">Componentes de código aberto</string>
+    <string name="about_apache_full">Texto completo da Apache License 2.0</string>
+
+    <!-- Counts / 數量 -->
+    <plurals name="connections">
+        <item quantity="one">%d conexão</item>
+        <item quantity="many">%d de conexões</item>
+        <item quantity="other">%d conexões</item>
+    </plurals>
+    <plurals name="tables">
+        <item quantity="one">%d tabela</item>
+        <item quantity="many">%d de tabelas</item>
+        <item quantity="other">%d tabelas</item>
+    </plurals>
+    <plurals name="collections">
+        <item quantity="one">%d coleção</item>
+        <item quantity="many">%d de coleções</item>
+        <item quantity="other">%d coleções</item>
+    </plurals>
+    <plurals name="rows">
+        <item quantity="one">%d linha</item>
+        <item quantity="many">%d de linhas</item>
+        <item quantity="other">%d linhas</item>
+    </plurals>
+</resources>

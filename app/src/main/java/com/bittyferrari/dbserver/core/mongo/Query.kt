@@ -16,8 +16,8 @@ object Matcher {
                 "\$nor" -> (cond as? List<*> ?: throw MongoError.bad("\$nor must be an array")).none { matches(doc, it as Map<String, Any?>) }
                 "\$expr" -> Values.truthy(Expr.eval(cond, doc))
                 "\$comment" -> true
-                "\$where" -> throw MongoError(2, "BadValue", "\$where is not supported by DBServer")
-                "\$text" -> throw MongoError(2, "BadValue", "\$text search is not supported by DBServer")
+                "\$where" -> throw MongoError(2, "BadValue", "\$where is not supported by DbServer")
+                "\$text" -> throw MongoError(2, "BadValue", "\$text search is not supported by DbServer")
                 else -> matchField(doc, k, cond)
             }
             if (!ok) return false
@@ -323,7 +323,7 @@ object Updater {
                 listOf(idx)
             }
             "\$[]" -> arr.indices.toList()
-            else -> throw MongoError(2, "BadValue", "arrayFilters (${parts[i]}) are not supported by DBServer")
+            else -> throw MongoError(2, "BadValue", "arrayFilters (${parts[i]}) are not supported by DbServer")
         }
         return indices.flatMap { idx ->
             val p = (listOf(prefix, idx.toString()) + rest).filter { it.isNotEmpty() }.joinToString(".")

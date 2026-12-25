@@ -3,6 +3,7 @@ package com.bittyferrari.dbserver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import com.bittyferrari.dbserver.core.LogEvent
 import com.bittyferrari.dbserver.core.ServerConfig
@@ -21,11 +22,16 @@ import java.security.SecureRandom
 
 data class NetAddress(val iface: String, val ip: String)
 
+/** 之後才依目前語言轉成文字的訊息 */
+class UiMessage(@StringRes private val id: Int, private vararg val args: Any) {
+    fun text(context: Context): String = context.getString(id, *args)
+}
+
 data class ServerState(
     val running: Boolean = false,
     val mysqlRunning: Boolean = false,
     val mongoRunning: Boolean = false,
-    val error: String? = null,
+    val errors: List<UiMessage> = emptyList(),
     val addresses: List<NetAddress> = emptyList(),
 )
 
@@ -59,6 +65,7 @@ object ServerManager {
 
     fun init(context: Context) {
         val app = context.applicationContext
+        AppLocale.migrate(app)
         prefs = app.getSharedPreferences("dbserver", Context.MODE_PRIVATE)
         dataDir = File(app.filesDir, "databases-dbserver")
         mysqlCatalog = MySqlCatalog(File(dataDir, "mysql"), AndroidSqlite)
@@ -112,7 +119,7 @@ object ServerManager {
     }
 
     fun start(context: Context) {
-        _state.update { it.copy(error = null) }
+        _state.update { it.copy(errors = emptyList()) }
         ContextCompat.startForegroundService(context, Intent(context, DbServerService::class.java).setAction(DbServerService.ACTION_START))
     }
 
@@ -127,10 +134,10 @@ object ServerManager {
         if (_state.value.running) return Result.success(Unit)
         val c = _config.value
         if (!c.mysqlEnabled && !c.mongoEnabled) {
-            _state.update { it.copy(error = "MySQL 和 MongoDB 都被關閉了，請在設定裡至少開一個") }
+            _state.update { it.copy(errors = listOf(UiMessage(R.string.err_none_enabled))) }
             return Result.failure(IllegalStateException("nothing enabled"))
         }
-        val errors = ArrayList<String>()
+        val errors = ArrayList<UiMessage>()
         if (c.mysqlEnabled) {
             val s = MySqlServer(mysqlCatalog, c, ::addLog, ::dataChanged)
             try { s.start(); mysql = s } catch (e: Exception) { errors += portError("MySQL", c.mysqlPort, e) }
@@ -142,13 +149,14 @@ object ServerManager {
         val any = mysql != null || mongo != null
         refreshAddresses()
         _state.update {
-            it.copy(running = any, mysqlRunning = mysql != null, mongoRunning = mongo != null, error = errors.joinToString("\n").ifEmpty { null })
+            it.copy(running = any, mysqlRunning = mysql != null, mongoRunning = mongo != null, errors = errors)
         }
-        return if (any) Result.success(Unit) else Result.failure(IllegalStateException(errors.joinToString()))
+        return if (any) Result.success(Unit) else Result.failure(IllegalStateException("start failed"))
     }
 
     private fun portError(name: String, port: Int, e: Exception) =
-        if (e is java.net.BindException) "$name：port $port 已被佔用，請換一個 port" else "$name：${e.message ?: e}"
+        if (e is java.net.BindException) UiMessage(R.string.err_port_in_use, name, port.toString())
+        else UiMessage(R.string.err_start_failed, name, e.message ?: e.toString())
 
     @Synchronized
     internal fun stopServersNow() {
@@ -193,12 +201,12 @@ object ServerManager {
 
     fun primaryIp(): String? = _state.value.addresses.firstOrNull()?.ip
 
-    fun interfaceLabel(iface: String) = when {
+    fun interfaceLabel(context: Context, iface: String) = when {
         iface.startsWith("wlan") -> "Wi-Fi"
-        iface.startsWith("ap") || iface.startsWith("swlan") -> "熱點"
+        iface.startsWith("ap") || iface.startsWith("swlan") -> context.getString(R.string.iface_hotspot)
         iface.startsWith("tun") -> "VPN"
-        iface.startsWith("eth") -> "有線網路"
-        iface.startsWith("rmnet") || iface.startsWith("ccmni") -> "行動網路"
+        iface.startsWith("eth") -> context.getString(R.string.iface_ethernet)
+        iface.startsWith("rmnet") || iface.startsWith("ccmni") -> context.getString(R.string.iface_mobile)
         else -> iface
     }
 

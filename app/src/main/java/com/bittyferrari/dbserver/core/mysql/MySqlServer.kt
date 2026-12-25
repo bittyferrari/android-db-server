@@ -2,6 +2,7 @@ package com.bittyferrari.dbserver.core.mysql
 
 import com.bittyferrari.dbserver.core.EventSink
 import com.bittyferrari.dbserver.core.LogEvent
+import com.bittyferrari.dbserver.core.LogText
 import com.bittyferrari.dbserver.core.NetCheck
 import com.bittyferrari.dbserver.core.ServerConfig
 import java.io.BufferedInputStream
@@ -37,7 +38,7 @@ class MySqlServer(
         ss.bind(InetSocketAddress(config.mysqlPort), 50)
         server = ss
         acceptThread = Thread({ acceptLoop(ss) }, "mysql-accept").apply { isDaemon = true; start() }
-        log(LogEvent.Kind.INFO, "MySQL 伺服器啟動，port ${ss.localPort}")
+        log(LogEvent.Kind.INFO, LogText.SERVER_STARTED, ss.localPort.toString())
     }
 
     fun stop() {
@@ -52,7 +53,7 @@ class MySqlServer(
             val sock = try { ss.accept() } catch (e: SocketException) { break } catch (e: Exception) { continue }
             val remote = sock.inetAddress
             if (config.lanOnly && !NetCheck.isLocal(remote)) {
-                log(LogEvent.Kind.DENIED, "拒絕非區網連線", remote.hostAddress ?: "")
+                log(LogEvent.Kind.DENIED, LogText.DENIED_NOT_LAN, remote = remote.hostAddress ?: "")
                 runCatching { sock.close() }
                 continue
             }
@@ -69,8 +70,8 @@ class MySqlServer(
         }
     }
 
-    internal fun log(kind: LogEvent.Kind, msg: String, remote: String = "") =
-        sink.emit(LogEvent(System.currentTimeMillis(), kind, "MySQL", msg, remote))
+    internal fun log(kind: LogEvent.Kind, text: LogText, vararg args: String?, remote: String = "") =
+        sink.emit(LogEvent(System.currentTimeMillis(), kind, "MySQL", text, args.toList(), remote))
 
     internal fun dataChanged() = onDataChanged()
 
@@ -78,7 +79,7 @@ class MySqlServer(
     internal val globalVars: Map<String, Any?> by lazy {
         mapOf(
             "version" to VERSION,
-            "version_comment" to "DBServer (SQLite backend)",
+            "version_comment" to "DbServer (SQLite backend)",
             "version_compile_os" to "Android",
             "version_compile_machine" to (System.getProperty("os.arch") ?: "aarch64"),
             "innodb_version" to "8.0.36",
@@ -150,7 +151,7 @@ class MySqlServer(
     }
 
     companion object {
-        const val VERSION = "8.0.36-DBServer"
+        const val VERSION = "8.0.36-DbServer"
         const val MAX_CONNECTIONS = 64
     }
 }
@@ -175,16 +176,18 @@ internal class MySqlSession(private val srv: MySqlServer, private val sock: Sock
             sock.tcpNoDelay = true
             sock.soTimeout = 0
             if (!handshake()) return
-            srv.log(LogEvent.Kind.CONNECT, "$user 已連線" + (exec.currentDb?.let { "（$it）" } ?: ""), remote)
+            val db = exec.currentDb
+            if (db == null) srv.log(LogEvent.Kind.CONNECT, LogText.CONNECTED, user, remote = remote)
+            else srv.log(LogEvent.Kind.CONNECT, LogText.CONNECTED_DETAIL, user, db, remote = remote)
             loop()
         } catch (_: java.io.EOFException) {
         } catch (_: SocketException) {
         } catch (e: Exception) {
-            srv.log(LogEvent.Kind.ERROR, "連線錯誤：${e.message ?: e}", remote)
+            srv.log(LogEvent.Kind.ERROR, LogText.CONNECTION_ERROR, e.message ?: e.toString(), remote = remote)
         } finally {
             exec.close()
             runCatching { sock.close() }
-            if (user.isNotEmpty()) srv.log(LogEvent.Kind.DISCONNECT, "$user 已離線", remote)
+            if (user.isNotEmpty()) srv.log(LogEvent.Kind.DISCONNECT, LogText.DISCONNECTED, user, remote = remote)
         }
     }
 
@@ -212,7 +215,7 @@ internal class MySqlSession(private val srv: MySqlServer, private val sock: Sock
             return false
         }
         if (resp.size == 32 && clientCaps and Cap.SSL != 0) {
-            sendErr(2026, "HY000", "SSL is not supported by DBServer. Use ssl-mode=DISABLED (or useSSL=false)")
+            sendErr(2026, "HY000", "SSL is not supported by DbServer. Use ssl-mode=DISABLED (or useSSL=false)")
             return false
         }
         clientCaps = clientCaps and serverCaps
@@ -243,7 +246,7 @@ internal class MySqlSession(private val srv: MySqlServer, private val sock: Sock
             else -> Auth.checkCachingSha2(pass, nonce, data)
         }
         if (!ok) {
-            srv.log(LogEvent.Kind.AUTH_FAIL, "登入失敗（帳號 $user）", remote)
+            srv.log(LogEvent.Kind.AUTH_FAIL, LogText.AUTH_FAILED, user, remote = remote)
             sendErr(1045, "28000", "Access denied for user '$user'@'$host' (using password: ${if (data.isNotEmpty()) "YES" else "NO"})")
             return false
         }

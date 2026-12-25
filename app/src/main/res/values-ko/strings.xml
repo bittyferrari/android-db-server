@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Tabs / 分頁 -->
+    <string name="nav_server">서버</string>
+    <string name="nav_data">데이터</string>
+    <string name="nav_log">로그</string>
+    <string name="nav_settings">설정</string>
+
+    <!-- Common / 共用 -->
+    <string name="copy">복사</string>
+    <string name="copied">복사했습니다</string>
+    <string name="show">표시</string>
+    <string name="hide">숨기기</string>
+    <string name="start">시작</string>
+    <string name="stop">중지</string>
+    <string name="save">저장</string>
+    <string name="saved">저장했습니다</string>
+    <string name="cancel">취소</string>
+    <string name="delete">삭제</string>
+    <string name="create">만들기</string>
+    <string name="clear">지우기</string>
+    <string name="back">뒤로</string>
+    <string name="field_host">호스트</string>
+    <string name="field_port">포트</string>
+    <string name="field_user">사용자</string>
+    <string name="field_password">비밀번호</string>
+
+    <!-- Server screen / 伺服器頁 -->
+    <string name="status_running">실행 중</string>
+    <string name="status_stopped">중지됨</string>
+    <string name="stopped_hint">시작하면 다른 기기에서 연결할 수 있습니다.</string>
+    <string name="connection_info">연결 정보</string>
+    <string name="copy_address">주소 복사</string>
+    <string name="no_network_hint">네트워크 연결을 찾을 수 없습니다. Wi-Fi에 연결하거나 핫스팟을 켜세요.</string>
+    <string name="same_wifi_hint">컴퓨터와 휴대전화가 같은 Wi-Fi에 연결되어 있어야 합니다(또는 컴퓨터를 휴대전화 핫스팟에 연결).</string>
+    <string name="ip_placeholder">휴대전화IP</string>
+    <string name="label_cli">명령줄</string>
+    <string name="label_url">연결 URL(Node.js, Prisma, DBeaver 등)</string>
+    <string name="label_conn_string">연결 문자열(Compass, Node.js, Python 등)</string>
+    <string name="ssl_hint">SSL을 지원하지 않습니다. 클라이언트가 기본적으로 암호화를 요구하면 ssl-mode=DISABLED 또는 useSSL=false로 설정하세요.</string>
+    <string name="battery_hint">백그라운드에서 자꾸 종료되나요? 배터리 최적화 설정에서 DbServer를 ‘제한 없음’으로 설정하세요</string>
+    <string name="storage_hint">데이터는 앱 내부 저장소에 보관됩니다. 앱을 제거하면 함께 삭제되므로 중요한 데이터는 백업하세요(예: mysqldump 또는 mongodump).</string>
+    <string name="password_not_set">(설정 안 함, 누구나 연결 가능)</string>
+    <string name="iface_hotspot">핫스팟</string>
+    <string name="iface_ethernet">유선 네트워크</string>
+    <string name="iface_mobile">모바일 데이터</string>
+
+    <!-- Errors / 錯誤 -->
+    <string name="err_none_enabled">MySQL과 MongoDB가 모두 꺼져 있습니다. 설정에서 하나 이상 켜세요.</string>
+    <string name="err_port_in_use">%1$s: 포트 %2$s이(가) 이미 사용 중입니다. 다른 포트를 선택하세요.</string>
+    <string name="err_start_failed">%1$s: %2$s</string>
+
+    <!-- Settings / 設定頁 -->
+    <string name="language">언어 / Language</string>
+    <string name="language_system">시스템 기본값</string>
+    <string name="section_security">보안</string>
+    <string name="unsaved_changes">저장하지 않은 변경 사항</string>
+    <string name="port_range">1024~65535 사이로 입력하세요</string>
+    <string name="password_empty_hint">비워 두면 비밀번호 없음(권장하지 않음)</string>
+    <string name="error_same_port">두 서버가 같은 포트를 사용할 수 없습니다</string>
+    <string name="lan_only">로컬 네트워크만 허용</string>
+    <string name="lan_only_sub">192.168.x.x, 10.x.x.x 같은 사설 주소가 아닌 연결을 거부합니다</string>
+    <string name="log_writes">모든 쓰기 기록</string>
+    <string name="log_writes_sub">INSERT, UPDATE 등의 쓰기를 ‘로그’ 탭에 기록합니다(디버깅용)</string>
+    <string name="no_encryption_hint">연결은 암호화되지 않습니다(SSL/TLS 미지원). 같은 네트워크에 있는 사람이 전송 내용을 볼 수 있습니다. 신뢰할 수 있는 네트워크에서만 사용하고 여기서만 쓰는 비밀번호를 설정하세요.</string>
+    <string name="about_button">정보 및 오픈소스 라이선스</string>
+
+    <!-- Data screen / 資料頁 -->
+    <string name="new_database">새 데이터베이스</string>
+    <string name="loading">불러오는 중…</string>
+    <string name="empty_mysql">아직 데이터베이스가 없습니다. CREATE DATABASE 또는 위의 버튼으로 만드세요.</string>
+    <string name="empty_mongo">아직 데이터베이스가 없습니다. 처음 데이터를 쓸 때 자동으로 만들어집니다.</string>
+    <string name="drop_this_database">이 데이터베이스 삭제</string>
+    <string name="preview_hint">테이블이나 컬렉션을 탭하면 처음 50개를 미리 볼 수 있습니다. 데이터를 편집하려면 컴퓨터의 데이터베이스 도구로 연결하세요.</string>
+    <string name="drop_title">%1$s을(를) 삭제할까요?</string>
+    <string name="drop_message">%1$s 데이터베이스 ‘%2$s’와(과) 그 안의 모든 데이터가 삭제되며 되돌릴 수 없습니다.</string>
+    <string name="create_title">새 %1$s 데이터베이스</string>
+    <string name="field_name">이름</string>
+    <string name="name_rule">영문자, 숫자, _ 또는 -</string>
+    <string name="create_failed">만들지 못했습니다</string>
+    <string name="read_failed">읽지 못했습니다</string>
+    <string name="db_not_found">데이터베이스를 찾을 수 없습니다</string>
+    <string name="preview_first_rows">처음 50개</string>
+    <string name="preview_no_rows">(데이터 없음)</string>
+    <string name="preview_no_docs">(문서 없음)</string>
+
+    <!-- Log / 紀錄頁 -->
+    <string name="log_empty">아직 기록이 없습니다. 연결, 로그인 실패, 오류가 여기에 표시됩니다.</string>
+    <string name="log_client">클라이언트</string>
+    <string name="log_server_started">서버 시작됨, 포트 %1$s</string>
+    <string name="log_denied_not_lan">로컬 네트워크 외부 연결을 거부했습니다</string>
+    <string name="log_connected">%1$s 연결됨</string>
+    <string name="log_connected_detail">%1$s 연결됨(%2$s)</string>
+    <string name="log_disconnected">%1$s 연결 끊김</string>
+    <string name="log_connection_error">연결 오류: %1$s</string>
+    <string name="log_auth_failed">로그인 실패(사용자 %1$s)</string>
+    <string name="log_command_failed">%1$s 실패: %2$s</string>
+    <string name="log_db_created">데이터베이스 %1$s 생성됨</string>
+    <string name="log_db_dropped">데이터베이스 %1$s 삭제됨</string>
+    <string name="log_collection_dropped">컬렉션 %1$s 삭제됨</string>
+
+    <!-- Notification / 通知 -->
+    <string name="notif_channel">서버 실행 중</string>
+    <string name="notif_channel_desc">DbServer가 백그라운드에서 실행되는 동안 표시됩니다</string>
+    <string name="notif_title">DbServer 실행 중</string>
+    <string name="notif_no_network">네트워크 연결 없음</string>
+
+    <!-- About / 關於頁 -->
+    <string name="about_desc">휴대전화를 로컬 네트워크의 데이터베이스 서버로 만듭니다. 컴퓨터와 다른 기기에서 일반 MySQL 또는 MongoDB 클라이언트로 연결할 수 있습니다.</string>
+    <string name="about_source">소스 코드</string>
+    <string name="about_license">DbServer는 MIT 라이선스로 배포되는 오픈소스 소프트웨어입니다.</string>
+    <string name="open_in_browser">브라우저에서 열기</string>
+    <string name="about_how">작동 방식 및 제한 사항</string>
+    <string name="about_how_body">• 데이터는 휴대전화에 내장된 SQLite에 저장됩니다.\n• MySQL과 MongoDB의 통신 프로토콜을 직접 구현했으며 MySQL이나 MongoDB의 코드는 포함하지 않습니다.\n• 자주 쓰는 SQL 구문과 MongoDB 쿼리, 업데이트, 집계를 지원합니다. 저장 프로시저, 트리거, 전문 검색, 지리 공간 쿼리, 복제, 샤딩 등은 지원하지 않습니다.\n• MySQL 트랜잭션은 SERIALIZABLE 수준으로 동작하며 한 번에 하나의 연결만 쓸 수 있습니다.\n• 연결은 암호화되지 않습니다. 신뢰할 수 있는 네트워크에서만 사용하세요.</string>
+    <string name="about_trademark">상표</string>
+    <string name="about_trademark_body">MySQL은 Oracle 및 그 계열사의 상표이며 MongoDB는 MongoDB, Inc.의 상표입니다. DbServer는 Oracle 및 MongoDB, Inc.와 아무런 관련이 없으며 이들의 승인이나 후원을 받지 않았습니다. 이 이름들은 호환되는 통신 프로토콜을 설명하기 위해서만 사용됩니다.</string>
+    <string name="about_components">사용한 오픈소스 구성 요소</string>
+    <string name="about_apache_full">Apache License 2.0 전문</string>
+
+    <!-- Counts / 數量 -->
+    <plurals name="connections">
+        <item quantity="other">연결 %d개</item>
+    </plurals>
+    <plurals name="tables">
+        <item quantity="other">테이블 %d개</item>
+    </plurals>
+    <plurals name="collections">
+        <item quantity="other">컬렉션 %d개</item>
+    </plurals>
+    <plurals name="rows">
+        <item quantity="other">%d개</item>
+    </plurals>
+</resources>

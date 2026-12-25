@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 「主機 / 帳號 / 密碼」欄位名稱的寬度，依語言的字長調整 -->
+    <dimen name="info_label_width">64dp</dimen>
+</resources>

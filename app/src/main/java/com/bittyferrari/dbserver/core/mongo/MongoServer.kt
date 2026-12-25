@@ -2,6 +2,7 @@ package com.bittyferrari.dbserver.core.mongo
 
 import com.bittyferrari.dbserver.core.EventSink
 import com.bittyferrari.dbserver.core.LogEvent
+import com.bittyferrari.dbserver.core.LogText
 import com.bittyferrari.dbserver.core.NetCheck
 import com.bittyferrari.dbserver.core.ServerConfig
 import java.io.BufferedInputStream
@@ -45,7 +46,7 @@ class MongoServer(
         ss.bind(InetSocketAddress(config.mongoPort), 50)
         server = ss
         Thread({ acceptLoop(ss) }, "mongo-accept").apply { isDaemon = true; start() }
-        log(LogEvent.Kind.INFO, "MongoDB 伺服器啟動，port ${ss.localPort}")
+        log(LogEvent.Kind.INFO, LogText.SERVER_STARTED, ss.localPort.toString())
     }
 
     fun stop() {
@@ -61,7 +62,7 @@ class MongoServer(
         while (!ss.isClosed) {
             val sock = try { ss.accept() } catch (e: SocketException) { break } catch (e: Exception) { continue }
             if (config.lanOnly && !NetCheck.isLocal(sock.inetAddress)) {
-                log(LogEvent.Kind.DENIED, "拒絕非區網連線", sock.inetAddress.hostAddress ?: "")
+                log(LogEvent.Kind.DENIED, LogText.DENIED_NOT_LAN, remote = sock.inetAddress.hostAddress ?: "")
                 runCatching { sock.close() }
                 continue
             }
@@ -73,8 +74,8 @@ class MongoServer(
         }
     }
 
-    internal fun log(kind: LogEvent.Kind, msg: String, remote: String = "") =
-        sink.emit(LogEvent(System.currentTimeMillis(), kind, "MongoDB", msg, remote))
+    internal fun log(kind: LogEvent.Kind, text: LogText, vararg args: String?, remote: String = "") =
+        sink.emit(LogEvent(System.currentTimeMillis(), kind, "MongoDB", text, args.toList(), remote))
 
     internal fun dataChanged() = onDataChanged()
 
@@ -130,10 +131,10 @@ internal class MongoSession(val srv: MongoServer, private val sock: Socket, val 
         } catch (_: SocketException) {
         } catch (_: EOFException) {
         } catch (e: Exception) {
-            srv.log(LogEvent.Kind.ERROR, "連線錯誤：${e.message ?: e}", remote)
+            srv.log(LogEvent.Kind.ERROR, LogText.CONNECTION_ERROR, e.message ?: e.toString(), remote = remote)
         } finally {
             runCatching { sock.close() }
-            if (announced) srv.log(LogEvent.Kind.DISCONNECT, (user ?: "連線") + " 已離線", remote)
+            if (announced) srv.log(LogEvent.Kind.DISCONNECT, LogText.DISCONNECTED, user, remote = remote)
         }
     }
 
@@ -213,7 +214,9 @@ internal class MongoSession(val srv: MongoServer, private val sock: Socket, val 
         }
         if (!announced && authenticated && name.lowercase() !in quietCommands) {
             announced = true
-            srv.log(LogEvent.Kind.CONNECT, (user ?: "連線") + " 已連線" + (clientName?.let { "（$it）" } ?: ""), remote)
+            val client = clientName
+            if (client == null) srv.log(LogEvent.Kind.CONNECT, LogText.CONNECTED, user, remote = remote)
+            else srv.log(LogEvent.Kind.CONNECT, LogText.CONNECTED_DETAIL, user, client, remote = remote)
         }
         return try {
             srv.commands.run(this, name, cmd, db, legacyHello)
@@ -226,7 +229,7 @@ internal class MongoSession(val srv: MongoServer, private val sock: Socket, val 
         } catch (e: NullPointerException) {
             err(MongoError(9, "FailedToParse", "Missing a required field in '$name'"))
         } catch (e: Exception) {
-            srv.log(LogEvent.Kind.ERROR, "$name 失敗：${e.message ?: e}", remote)
+            srv.log(LogEvent.Kind.ERROR, LogText.COMMAND_FAILED, name, e.message ?: e.toString(), remote = remote)
             err(MongoError(1, "InternalError", e.message ?: e.toString()))
         }
     }

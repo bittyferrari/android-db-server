@@ -95,7 +95,7 @@ object InfoSchema {
                     }
                 } finally { db.close() }
             }
-            ins("ENGINES", "SQLite", "DEFAULT", "DBServer stores every database in an SQLite file", "YES", "NO", "YES")
+            ins("ENGINES", "SQLite", "DEFAULT", "DbServer stores every database in an SQLite file", "YES", "NO", "YES")
             ins("ENGINES", "InnoDB", "YES", "Alias of SQLite", "YES", "NO", "YES")
             ins("CHARACTER_SETS", "utf8mb4", "utf8mb4_general_ci", "UTF-8 Unicode", 4L)
             ins("CHARACTER_SETS", "utf8mb3", "utf8mb3_general_ci", "UTF-8 Unicode", 3L)

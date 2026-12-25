@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.DBServer" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
+    <!-- 背景色和 ui/Theme.kt 的 background 一致，開啟時才不會閃一下 -->
+    <style name="Theme.DbServer" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F4F7F6</item>
     </style>
 </resources>
