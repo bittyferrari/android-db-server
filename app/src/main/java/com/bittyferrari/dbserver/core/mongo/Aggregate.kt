@@ -245,6 +245,11 @@ object Expr {
                     (input as? Map<String, Any?>)?.get(ev(m["field"], root, vars).toString()) ?: Missing
                 }
             }
+            "\$bsonSize" -> when (val v = n(a()[0])) {
+                null -> null
+                is Map<*, *> -> Bson.encode(v as Doc).size
+                else -> throw MongoError(31393, "Location31393", "\$bsonSize requires a document input, found: ${Values.typeName(v)}")
+            }
             // ── 型別轉換 ──
             "\$type" -> Values.typeName(a()[0])
             "\$toString" -> when (val v = n(a()[0])) { null -> null; is ObjectId -> v.hex; is BsonDate -> isoDate(v.millis); is Double -> if (v == Math.rint(v) && Math.abs(v) < 1e15) v.toLong().toString() else v.toString(); else -> v.toString() }

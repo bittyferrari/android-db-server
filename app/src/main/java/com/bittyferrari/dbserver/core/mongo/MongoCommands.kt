@@ -322,8 +322,14 @@ internal class MongoCommands(private val srv: MongoServer) {
         val last = pipeline.lastOrNull() as? Map<String, Any?>
         val out = last?.get("\$out") ?: last?.get("\$merge")
         if (out != null) pipeline.removeAt(pipeline.size - 1)
+        // $collStats 只能是第一個階段；它的輸入是統計資料，不是集合的文件
+        val stats = (pipeline.firstOrNull() as? Map<String, Any?>)?.get("\$collStats") as? Map<String, Any?>
+        if (stats != null) {
+            pipeline.removeAt(0)
+            if (d == null) throw MongoError(26, "NamespaceNotFound", "Database [$db] not found.")
+        }
         val result = if (d == null) Pipeline { emptyList() }.run(emptyList(), pipeline) else d.locked {
-            val input = if (collArg is String) d.all(collArg) else emptyList()
+            val input = if (stats != null) listOf(collStats(d, db, collArg.toString(), stats)) else if (collArg is String) d.all(collArg) else emptyList()
             Pipeline { other -> d.all(other) }.run(input, pipeline)
         }
         if (out != null) {
@@ -343,6 +349,23 @@ internal class MongoCommands(private val srv: MongoServer) {
         }
         if (cmd["explain"] == true) return ok("stages" to pipeline)
         return cursorReply("$db.$collArg", result, batchSize(cmd))
+    }
+
+    /** $collStats 的輸出。Compass 打開集合時一定會查這個，查不到就不會開啟集合分頁 */
+    private fun collStats(d: MongoDatabase, db: String, coll: String, spec: Map<String, Any?>): Doc {
+        if (!d.exists(coll)) throw MongoError(26, "NamespaceNotFound", "Collection [$db.$coll] not found.")
+        val count = d.count(coll)
+        val r = doc("ns" to "$db.$coll", "host" to "android", "localTime" to BsonDate(System.currentTimeMillis()))
+        if (spec.containsKey("storageStats")) {
+            val size = d.sizeBytes(coll)
+            val indexes = d.indexSpecs(coll)
+            r["storageStats"] = doc("size" to size, "count" to count, "avgObjSize" to (if (count > 0) size / count else 0L),
+                "storageSize" to size, "freeStorageSize" to 0L, "capped" to false, "nindexes" to indexes.size,
+                "indexSizes" to Doc().also { o -> indexes.forEach { o[it["name"].toString()] = 0L } },
+                "totalIndexSize" to 0L, "totalSize" to size, "scaleFactor" to 1)
+        }
+        if (spec.containsKey("count")) r["count"] = count
+        return r
     }
 
     // ───────────────────────── 寫入 ─────────────────────────
