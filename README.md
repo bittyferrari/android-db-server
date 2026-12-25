@@ -63,9 +63,9 @@ const client = new MongoClient('mongodb://admin:…@192.168.1.23:27017/');
 
 用 Android Studio 打開這個資料夾，Sync 之後 Run。
 
-- AGP 8.7.3 / Kotlin 2.0.21 / Gradle 8.11.1（和 GitServer 一樣）
+- AGP 8.10.1 / Kotlin 2.0.21 / Gradle 8.11.1
 - Compose BOM 2024.12.01、Material 3
-- minSdk 26、targetSdk 35
+- minSdk 26、targetSdk 36
 - 沒有任何第三方執行期依賴，只用 AndroidX 和 Compose
 - 介面圖示是 [Material Symbols](https://fonts.google.com/icons)（Apache License 2.0），放在 `res/drawable/ic_*.xml`
 
